@@ -9,3 +9,4 @@ The family wants one place to recommend films and series to each other.
 - Only the person who added a title is offered "Fjern", and it can be undone.
 - Filter on films or series; order by newest or most recommended.
 - A demo with a made-up family at #demo.
+- Connected to the family database (Firebase project den-skal-ses, stored in Europe, free plan). Its rules were published on 31 December 2026.
