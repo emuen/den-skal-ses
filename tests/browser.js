@@ -30,9 +30,9 @@ const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
   const wide = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   const eventually = async (f, want) => { let got; for (let i = 0; i < 40; i++) { got = await f(); if (JSON.stringify(got) === JSON.stringify(want)) return; await new Promise(r => setTimeout(r, 75)); } a.deepEqual(got, want); };
 
-  // A new family
-  const mor = await phone(); await mor.goto(SITE);
-  await button(mor, 'Opret familiens liste').click();
+  // Without the link there is nothing to do; the first one in types a name
+  const mor = await phone(); await mor.goto(SITE); await mor.getByText('Listen er kun for familien').waitFor(); a.equal(await mor.getByRole('button').count(), 0);
+  const code = require('../logic.js').newCode(); await require('./contract.js').family('p', db.url, code); await mor.goto(SITE + '?1#familie=' + code);
   await mor.getByLabel('Hvad hedder du?').fill('Mor'); await button(mor, 'Det er mig').click(); await mor.getByText('Listen er tom').waitFor();
   const link = mor.url(); a.match(link, /#familie=[A-Za-z0-9]{22}$/);
 

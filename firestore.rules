@@ -8,7 +8,8 @@ service cloud.firestore {
         return d.keys().hasOnly(['members']) && d.members is map && d.members.size() <= 40;
       }
       allow get: if true;
-      allow create: if code.matches('^[A-Za-z0-9]{22}$') && okFamily(request.resource.data);
+      // Closed: our family exists, and nobody else can start one here.
+      allow create: if false;
       // Nobody can be dropped from the family by accident.
       allow update: if okFamily(request.resource.data)
         && request.resource.data.members.keys().hasAll(resource.data.members.keys());

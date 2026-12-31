@@ -9,7 +9,7 @@ const byId = f => Object.fromEntries(f.titles.map(t => [t.id, t.votes]));
 module.exports = async (project, base) => {
   const code = L.newCode(), mor = firestore(project, code, base), far = firestore(project, code, base);
   a.equal(await kind(mor.load()), 'missing');
-  await mor.create(); a.equal(await kind(far.create()), 'exists');
+  await module.exports.family(project, base, code);
   await Promise.all([mor.setMember('pmor', 'Mor'), far.setMember('pfar', 'Far')]);
   a.deepEqual((await mor.load()).members, { pmor: { name: 'Mor' }, pfar: { name: 'Far' } });
 
@@ -21,5 +21,10 @@ module.exports = async (project, base) => {
   await mor.remove('movie_1'); a.equal(await kind(far.vote('movie_1', 'pfar', 1)), 'missing', 'a vote must not bring back half a title');
   a.deepEqual((await far.load()).titles, [Object.assign(title('movie_2', 'pfar'), { votes: { pfar: 1, pmor: 1 } })]);
   return { code, mor };
+};
+/* The app can't start a family: the database is closed for new ones. Here it is put in as the owner would do it. */
+module.exports.family = async (project, base, code) => {
+  const r = await fetch(base + '/v1/projects/' + project + '/databases/(default)/documents/families/' + code, { method: 'PATCH', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: L.fields({ members: {} }) }) });
+  a.equal(r.status, 200);
 };
 module.exports.title = title; module.exports.kind = kind;

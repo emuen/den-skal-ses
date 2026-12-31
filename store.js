@@ -28,7 +28,6 @@
       }
     }
     return {
-      create: () => patch(doc, { members: {} }, false),
       async load() {
         const family = L.plain((await call('GET', doc)).fields), titles = [];
         let page = '';
@@ -50,7 +49,7 @@
   function demo(start) {
     const s = structuredClone(start), find = id => { const t = s.titles.find(x => x.id === id); if (!t) throw new Problem('missing'); return t; };
     return {
-      create: async () => {}, load: async () => structuredClone(s),
+      load: async () => structuredClone(s),
       setMember: async (id, name) => { s.members[id] = { name }; },
       add: async t => { if (s.titles.some(x => x.id === t.id)) throw new Problem('exists'); s.titles.push(structuredClone(t)); },
       vote: async (id, p, v) => { const t = find(id); t.votes = L.withVote(t, p, v).votes; },

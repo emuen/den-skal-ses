@@ -186,12 +186,8 @@
   }
   function start() {
     page(h('p', {}, 'En fælles liste over film og serier, som familien anbefaler hinanden.'),
-      h('p', { style: 'margin-top:12px' }, 'Er din familie allerede i gang? Så bed om linket og åbn det.'),
-      h('button', { className: 'main', style: 'margin-top:20px', onclick: async e => {
-        e.target.disabled = true; const code = L.newCode();
-        try { await window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base).create(); await enter(code); }
-        catch (x) { e.target.disabled = false; toast(SAY[x.kind] || SAY.network); }
-      } }, 'Opret familiens liste'));
+      h('p', { style: 'margin-top:12px' }, 'Listen er kun for familien. Bed om linket, og åbn det her på telefonen.'),
+      h('p', { style: 'margin-top:20px' }, h('a', { href: '#demo', onclick: () => setTimeout(() => location.reload()) }, 'Prøv den med en opdigtet familie')));
   }
   async function enter(code) {
     s.code = code; s.store = isDemo ? window.Store.demo(window.Demo.family) : window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base);

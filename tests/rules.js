@@ -17,10 +17,10 @@ if (!HOST) {
   const raw = async (method, path, data) => (await fetch(url + path, { method, body: data && JSON.stringify({ fields: L.fields(data) }) })).status;
   const T = title('movie_2', 'pfar'), bare = o => { const t = Object.assign({}, T, o); delete t.id; return t; }, t2 = '/' + code + '/titles/movie_2';
   a.equal(await raw('GET', ''), 403, 'families must not be listed');
-  a.equal(await raw('PATCH', '/short', { members: {} }), 403, 'a guessable code');
+  a.equal(await raw('PATCH', '/' + L.newCode(), { members: {} }), 403, 'a stranger starting a family');
   a.equal(await raw('DELETE', '/' + code), 403, 'deleting a whole family');
   a.equal(await raw('PATCH', '/' + code, { members: {} }), 403, 'dropping the members');
-  a.equal(await raw('PATCH', '/' + L.newCode(), { members: {}, tmdb: 'k' }), 403, 'a key stored with the family');
+  a.equal(await raw('PATCH', '/' + code, { members: { pmor: { name: 'Mor' }, pfar: { name: 'Far' } }, tmdb: 'k' }), 403, 'a key stored with the family');
   a.equal(await raw('PATCH', t2, bare({ votes: {} })), 403, 'wiping two votes at once');
   a.equal(await raw('PATCH', t2, bare({ title: 'Other', votes: { pfar: 1, pmor: 1 } })), 403, 'rewriting a recommendation');
   a.equal(await kind(mor.vote('movie_2', 'pmor', 5)), 'refused', 'a vote that is no vote');
