@@ -89,7 +89,7 @@
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
       !own && h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title }, button(L.WANT, 'want', 'Vil se den'), button(L.LIKE, 'yes', 'Anbefaler'), button(L.DISLIKE, 'no', 'Ikke god')),
       h('div', { className: 'foot' },
-        h('a', { href: L.justwatch(t), target: '_blank', rel: 'noopener', 'aria-label': 'Se hvor ' + t.title + ' streamer, på JustWatch' }, 'Find den på JustWatch'),
+        h('a', { href: L.justwatch(t), target: '_blank', rel: 'noopener', 'aria-label': 'Hvor kan jeg se den? ' + t.title + ' på JustWatch' }, 'Hvor kan jeg se den?'),
         own ? h('button', { className: 'quiet', 'aria-label': 'Fjern ' + t.title + ' for alle', onclick: () => remove(t) }, 'Fjern')
           : h('button', { className: 'quiet', 'aria-label': 'Skjul ' + t.title + ' for mig', onclick: () => hide(t) }, 'Skjul')));
   }
