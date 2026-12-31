@@ -16,6 +16,10 @@
   },
   "checks": [
     {
+      "name": "Stamp",
+      "run": "node tests/stamp.js"
+    },
+    {
       "name": "Unit",
       "run": "node --test tests/unit.js"
     },

@@ -27,6 +27,7 @@ Only what is special here; the general rules are in `harness/guide/everyday.md`.
 - **`firestore.rules` is not published by itself.** After a change the owner pastes it in Firebase (Firestore Database → Rules). Say so, and give him the text.
 - **The relay is not published by itself either.** `relay/worker.js` runs as the Cloudflare Worker `den-skal-ses` in the owner's account. After a change it has to be put in there (Workers & Pages → den-skal-ses → Edit code → Deploy), by him or in his Chrome when he asks.
 - **Beta and production share one database.** Try things in the demo, not in the real family.
+- **After changing a `.js` or `.css` file, run `node tests/stamp.js --write`,** so phones never mix old and new files. The Stamp check fails otherwise.
 - **Text from outside is always text,** never markup: use `h()` in `app.js`.
 - The rules check needs Google's emulator. It is skipped in sessions that can't download it and always runs on GitHub: look there before calling a rules change ready.
 

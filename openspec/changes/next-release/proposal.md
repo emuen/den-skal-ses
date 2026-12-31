@@ -13,3 +13,4 @@ The family wants one place to recommend films and series to each other.
 - The TMDB key is hidden: searches go through a small relay on Cloudflare's free plan, which holds the key and only answers the family. The owner didn't want the key in browsers, as he has promised TMDB non-commercial use.
 - Closed for strangers: the family exists, and nobody can start another one in this database. Without the family link the app only offers the demo.
 - Search finds titles from half-typed words with æ, ø, å and accents. TMDB only guesses at plain letters, so such a search is asked both ways.
+- Phones get a new version at once instead of keeping, or mixing in, old files for ten minutes.

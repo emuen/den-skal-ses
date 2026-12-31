@@ -25,7 +25,7 @@ const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', origi
       if (u.pathname === '/search') return json(200, { results: ['intet', 'kærl'].includes(u.searchParams.get('q')) ? [] : u.searchParams.get('q') === 'kaerl' ? [LOVE] : HITS });
       return json(200, { overview: 'English description.' });
     });
-    await c.route('**/config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.DSS_CONFIG=' + JSON.stringify({ projectId: 'p', base: db.url, relay: 'https://relay.test' }) }));
+    await c.route(/\/config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.DSS_CONFIG=' + JSON.stringify({ projectId: 'p', base: db.url, relay: 'https://relay.test' }) }));
     return p;
   }
   const button = (p, name) => p.getByRole('button', { name, exact: true }), shot = (p, n) => p.screenshot({ path: 'tests/out/' + n + '.png' });
