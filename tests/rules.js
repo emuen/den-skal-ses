@@ -6,7 +6,8 @@ const HOST = process.env.FIRESTORE_EMULATOR_HOST;
 if (!HOST) {
   const r = cp.spawnSync('npx -y firebase-tools@14 emulators:exec --only firestore --project demo-dss "node tests/rules.js"', { shell: true, encoding: 'utf8', maxBuffer: 1e8 }), out = r.stdout + r.stderr;
   if (r.status && !process.env.CI && /Failed to make request|download/i.test(out) && !/RULES STARTED/.test(out)) { console.log('SKIPPED HERE: the emulator cannot be downloaded in this session. GitHub runs it.'); process.exit(0); }
-  console.log(out); process.exit(r.status === null ? 1 : r.status);
+  if (r.status === 0) console.log(/firestore.rules: all as they should be/.test(out) ? 'firestore.rules: checked against the emulator, all as they should be' : out); else console.log(out);
+  process.exit(r.status === null ? 1 : r.status);
 }
 (async () => {
   console.log('RULES STARTED');
