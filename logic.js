@@ -49,6 +49,19 @@
     };
   }
 
+  /* TMDB guesses at half-typed words, but not when they hold æ, ø, å or an accent: "Kærl" finds nothing, "Kaerl" finds
+     Kærlighed. So such a search is asked both ways, and the hits that really have what was typed come first. */
+  const typed = text => text.normalize('NFC').trim().replace(/\s+/g, ' ');   // some keyboards send å as a + ring
+  const PLAIN = { æ: 'ae', Æ: 'Ae', ø: 'o', Ø: 'O', œ: 'oe', Œ: 'Oe', ß: 'ss' };
+  const plainLetters = text => text.replace(/[æÆøØœŒß]/g, c => PLAIN[c]).normalize('NFD').replace(/\p{M}/gu, '');
+  const spellings = text => [...new Set([typed(text), plainLetters(typed(text))])];
+  function mergeHits(text, lists) {
+    const words = s => s.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean), want = words(text);
+    const fits = t => { const have = words(t.title + ' ' + t.original); return want.every(w => have.some(x => x.startsWith(w))); };
+    const all = [...new Map(lists.flat().map(t => [t.id, t])).values()];
+    return lists.length < 2 ? all : [...all.filter(fits), ...all.filter(t => !fits(t))];
+  }
+
   /* Firestore's way of writing values, both directions. */
   function encode(v) {
     if (typeof v === 'string') return { stringValue: v };
@@ -63,6 +76,6 @@
     return plain((v.mapValue || {}).fields);
   }
 
-  const api = { LIKE, DISLIKE, newCode, newPerson, codeFrom, nextVote, withVote, count, score, arrange, names, justwatch, fromTmdb, fields, plain };
+  const api = { LIKE, DISLIKE, newCode, newPerson, codeFrom, nextVote, withVote, count, score, arrange, names, justwatch, fromTmdb, spellings, mergeHits, fields, plain };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);

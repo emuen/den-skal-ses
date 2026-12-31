@@ -10,7 +10,8 @@
   }
   root.Catalog = {
     tmdb: (relay, code) => ({
-      search: async (text, signal) => (await get(relay, code, '/search', { q: text.slice(0, 100) }, signal)).results.map(L.fromTmdb).filter(Boolean),
+      search: async (text, signal) => L.mergeHits(text, (await Promise.all(L.spellings(text).map(q => get(relay, code, '/search', { q: q.slice(0, 100) }, signal))))
+        .map(r => r.results.map(L.fromTmdb).filter(Boolean))),
       /* Many titles have no Danish description: then the English one is better than nothing. */
       async complete(t) {
         if (t.overview) return t;

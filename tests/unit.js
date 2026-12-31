@@ -51,6 +51,18 @@ test('search hits', () => {
   a.deepEqual(L.fromTmdb({ media_type: 'tv', id: 6, name: 'Borgen', original_name: 'Borgen', first_air_date: null }), { id: 'tv_6', type: 'tv', title: 'Borgen', original: 'Borgen', year: '', overview: '', poster: '' });
   a.equal(L.fromTmdb({ media_type: 'person', id: 1, name: 'Mads' }), null); a.equal(L.fromTmdb({ media_type: 'movie', id: 1 }), null);
 });
+test('half-typed Danish words are asked both ways', () => {
+  a.deepEqual(L.spellings('Kærl'), ['Kærl', 'Kaerl']); a.deepEqual(L.spellings('ÆØÅ æøå'), ['ÆØÅ æøå', 'AeOA aeoa']); a.deepEqual(L.spellings('Amélie'), ['Amélie', 'Amelie']);
+  a.deepEqual(L.spellings('  Klovn   the '), ['Klovn the'], 'plain letters: one search'); a.deepEqual(L.spellings('Så'.normalize('NFD')), ['Så', 'Sa'], 'å as a + ring');
+  a.deepEqual(L.spellings('Straße œuvre Œ'), ['Straße œuvre Œ', 'Strasse oeuvre Oe']);
+});
+test('hits that have what was typed come first, each once', () => {
+  const H = (id, title, original) => ({ id, title, original: original || title }), ids = x => x.map(t => t.id);
+  const kron = H(1, 'Kron'), kr = H(2, 'Krøniken'), of = H(3, 'The Chronicle', 'Krønike'), mid = H(4, 'Ukrøn');
+  a.deepEqual(ids(L.mergeHits('krøn', [[kron], [mid, kron, kr, of]])), [2, 3, 1, 4]);
+  a.deepEqual(ids(L.mergeHits('Mænd og h', [[], [H(5, 'Mænd & høns'), H(6, 'Mænd og høns')]])), [6, 5]);
+  a.deepEqual(ids(L.mergeHits('Kron', [[kr, kron]])), [2, 1], 'an ordinary search keeps the order it came in'); a.deepEqual(L.mergeHits('æ', [[], []]), []);
+});
 test('stored and read back unchanged', () => {
   const v = { title: 'Æ "ø" å', at: 1798727600000, votes: { p1: 1, p2: -1 }, none: {}, empty: '' };
   a.deepEqual(L.plain(L.fields(v)), v); a.deepEqual(L.plain({ votes: { mapValue: {} } }), { votes: {} }); a.deepEqual(L.plain(undefined), {});

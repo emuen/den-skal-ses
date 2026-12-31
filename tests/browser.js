@@ -6,6 +6,8 @@ const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
   { media_type: 'movie', id: 580175, title: 'Druk', original_title: 'Druk', release_date: '2020-09-24', overview: '', poster_path: '/x.jpg' },
   { media_type: 'tv', id: 7, name: '<img src=x onerror=window.hacked=1>', original_name: 'Bad', first_air_date: '2021-01-01', overview: 'En serie.' }];
 
+const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', original_title: 'Kærlighed for voksne', release_date: '2022-08-26', overview: 'Dansk.' };
+
 (async () => {
   const db = await fake(), errors = [], asked = [], browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
   fs.mkdirSync('tests/out', { recursive: true });
@@ -20,7 +22,7 @@ const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
       const json = (status, body) => r.fulfill({ status, json: body, headers: { 'Access-Control-Allow-Origin': '*' } });
       if (!/^[A-Za-z0-9]{22}$/.test(r.request().headers()['x-family'] || '')) return json(403, {});
       if (u.searchParams.get('q') === 'nede') return json(502, {});
-      if (u.pathname === '/search') return json(200, { results: u.searchParams.get('q') === 'intet' ? [] : HITS });
+      if (u.pathname === '/search') return json(200, { results: ['intet', 'kærl'].includes(u.searchParams.get('q')) ? [] : u.searchParams.get('q') === 'kaerl' ? [LOVE] : HITS });
       return json(200, { overview: 'English description.' });
     });
     await c.route('**/config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.DSS_CONFIG=' + JSON.stringify({ projectId: 'p', base: db.url, relay: 'https://relay.test' }) }));
@@ -38,6 +40,7 @@ const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
 
   // Find and add
   await button(mor, 'Anbefal noget').click(); await mor.getByLabel('Søg efter').fill('intet'); await mor.getByText('Ingen film eller serier hedder').waitFor();
+  await mor.getByLabel('Søg efter').fill('kærl'); await button(mor, 'Tilføj Kærlighed for voksne').waitFor();
   await mor.getByLabel('Søg efter').fill('nede'); await mor.getByText('Søgningen virker ikke lige nu').waitFor();
   await mor.getByLabel('Søg efter').fill('druk'); await button(mor, 'Tilføj Druk').waitFor(); a.equal(await mor.locator('.hit').count(), 2); await shot(mor, 'search');
   await button(mor, 'Tilføj Druk').click(); const druk = p => p.locator('#movie_580175');
