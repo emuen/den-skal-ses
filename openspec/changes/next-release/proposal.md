@@ -14,3 +14,4 @@ The family wants one place to recommend films and series to each other.
 - Closed for strangers: the family exists, and nobody can start another one in this database. Without the family link the app only offers the demo.
 - Search finds titles from half-typed words with æ, ø, å and accents. TMDB only guesses at plain letters, so such a search is asked both ways.
 - Phones get a new version at once instead of keeping, or mixing in, old files for ten minutes.
+- The harness's design part is switched on: a designer agent and rules for a design system. A component or colour is reused until there is a reason for a new one. The system itself is written once the owner has chosen a direction.

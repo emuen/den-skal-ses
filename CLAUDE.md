@@ -8,6 +8,7 @@ This file is read in every session, so it holds only what every session needs. *
 |---|---|
 | change anything | `harness/guide/everyday.md` |
 | change what it does | the spec for that area, `openspec/specs/<area>/spec.md` |
+| change how it looks | `harness/guide/design.md`, then the design system in `design/system/` (being made from a mood board; until it exists, reuse what `style.css` has) |
 | go live, undo a go-live, make a hotfix | `harness/guide/going-live.md` |
 | do maintenance, change or update the harness | `harness/guide/maintenance.md` |
 | review code | `guide/review.md` |
