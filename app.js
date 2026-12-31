@@ -118,7 +118,7 @@
     document.body.append(d); d.showModal(); return d;
   }
   function addSheet() {
-    const catalog = isDemo ? C.demo(window.Demo.catalog) : C.tmdb(s.family.tmdb);
+    const catalog = isDemo ? C.demo(window.Demo.catalog) : C.tmdb(window.DSS_CONFIG.relay, s.code);
     const hits = h('ul', { className: 'hits' }), info = h('p', { className: 'facts', role: 'status' }, isDemo ? 'I demoen kan du finde ti titler, fx Klaus eller Borgen.' : '');
     let timer, stop;
     async function search(text) {
@@ -130,7 +130,7 @@
         hits.replaceChildren(...found.map(hit));
       } catch (e) {
         if (mine.signal.aborted) return;
-        hits.replaceChildren(); info.textContent = e.kind === 'key' ? 'Nøglen til TMDB virker ikke. Ret den under dit navn øverst.' : 'Søgningen virker ikke lige nu. Prøv igen om lidt.';
+        hits.replaceChildren(); info.textContent = 'Søgningen virker ikke lige nu. Prøv igen om lidt.';
       }
     }
     function hit(t) {
@@ -158,12 +158,10 @@
     return navigator.clipboard.writeText(link()).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', link()));
   }
   function familySheet() {
-    const key = isDemo ? null : keyForm('Ny nøgle til TMDB', 'Gem', async k => { if (!await change(() => {}, () => s.store.setKey(k))) { d.close(); toast('Nøglen er skiftet.'); } });
     const d = sheet('Familien', h('div', { className: 'stack' },
       h('p', {}, 'Alle med linket kan se listen og stemme. Del det kun med familien.'),
       h('button', { className: 'main', onclick: invite }, 'Inviter med link'),
-      h('p', { style: 'font-weight:600;margin-top:28px' }, 'Hvem er du?'), people(() => d.close()),
-      key && h('details', { style: 'margin-top:28px' }, h('summary', { style: 'min-height:44px' }, 'Søgningen virker ikke?'), key)));
+      h('p', { style: 'font-weight:600;margin-top:28px' }, 'Hvem er du?'), people(() => d.close())));
   }
 
   /* ---- first time ---- */
@@ -186,20 +184,14 @@
     if (document.getElementById('name')) return;   // don't wipe what is being typed
     page(h('p', {}, 'Familiens liste over film og serier, der er værd at se. Hvem er du?'), people(() => {}));
   }
-  function keyForm(label, action, save) {
-    const field = h('input', { className: 'field', id: 'key', autocomplete: 'off', autocapitalize: 'off', spellcheck: false }), error = h('p', { role: 'status' });
-    return h('form', { onsubmit: async e => {
-      e.preventDefault(); const k = field.value.trim(); if (!k) return; error.textContent = '';
-      try { await C.tmdb(k).check(); } catch (x) { error.textContent = x.kind === 'key' ? 'TMDB kender ikke den nøgle. Tjek, at du fik det hele med.' : 'Kunne ikke få fat i TMDB. Prøv igen.'; return; }
-      try { await save(k); } catch (x) { error.textContent = SAY[x.kind] || SAY.network; }
-    } }, h('label', { htmlFor: 'key' }, label), field, error, h('button', { className: 'main' }, action));
-  }
   function start() {
     page(h('p', {}, 'En fælles liste over film og serier, som familien anbefaler hinanden.'),
       h('p', { style: 'margin-top:12px' }, 'Er din familie allerede i gang? Så bed om linket og åbn det.'),
-      keyForm('Start en ny liste med din nøgle fra TMDB', 'Opret familiens liste', async k => {
-        const code = L.newCode(); await window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base).create(k); await enter(code);
-      }));
+      h('button', { className: 'main', style: 'margin-top:20px', onclick: async e => {
+        e.target.disabled = true; const code = L.newCode();
+        try { await window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base).create(); await enter(code); }
+        catch (x) { e.target.disabled = false; toast(SAY[x.kind] || SAY.network); }
+      } }, 'Opret familiens liste'));
   }
   async function enter(code) {
     s.code = code; s.store = isDemo ? window.Store.demo(window.Demo.family) : window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base);

@@ -10,3 +10,4 @@ The family wants one place to recommend films and series to each other.
 - Filter on films or series; order by newest or most recommended.
 - A demo with a made-up family at #demo.
 - Connected to the family database (Firebase project den-skal-ses, stored in Europe, free plan). Its rules were published on 31 December 2026.
+- The TMDB key is hidden: searches go through a small relay on Cloudflare's free plan, which holds the key and only answers the family. The owner didn't want the key in browsers, as he has promised TMDB non-commercial use.

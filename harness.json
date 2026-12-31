@@ -24,6 +24,10 @@
       "run": "node --test tests/store.js"
     },
     {
+      "name": "Relay",
+      "run": "node --test tests/relay.js"
+    },
+    {
       "name": "Rules",
       "run": "node tests/rules.js"
     },

@@ -5,8 +5,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /families/{code} {
       function okFamily(d) {
-        return d.keys().hasOnly(['tmdb', 'members']) && d.tmdb is string && d.tmdb.size() < 600
-          && d.members is map && d.members.size() <= 40;
+        return d.keys().hasOnly(['members']) && d.members is map && d.members.size() <= 40;
       }
       allow get: if true;
       allow create: if code.matches('^[A-Za-z0-9]{22}$') && okFamily(request.resource.data);

@@ -1,4 +1,4 @@
-/* The app in a real browser at phone size, against the stand-in storage and a stand-in TMDB. Two people, two phones. */
+/* The app in a real browser at phone size, against the stand-in storage and a stand-in relay. Two people, two phones. */
 "use strict";
 const { chromium } = require('playwright-core'), a = require('node:assert/strict'), fs = require('fs');
 const fake = require('./fake-firestore.js'), SITE = 'http://localhost:' + (process.env.CHECK_PORT || 8766) + '/';
@@ -7,20 +7,23 @@ const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
   { media_type: 'tv', id: 7, name: '<img src=x onerror=window.hacked=1>', original_name: 'Bad', first_air_date: '2021-01-01', overview: 'En serie.' }];
 
 (async () => {
-  const db = await fake(), errors = [], browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
+  const db = await fake(), errors = [], asked = [], browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
   fs.mkdirSync('tests/out', { recursive: true });
   async function phone() {
     const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }), p = await c.newPage();
     p.setDefaultTimeout(6000);
     p.on('pageerror', e => errors.push(e.message));
     await c.route(u => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), r => {
-      const u = new URL(r.request().url()), json = (status, body) => r.fulfill({ status, json: body, headers: { 'Access-Control-Allow-Origin': '*' } });
-      if (u.hostname !== 'api.themoviedb.org') return r.abort();
-      if (u.searchParams.get('api_key') !== 'goodkey') return json(401, {});
-      if (u.pathname.endsWith('/search/multi')) return json(200, { results: u.searchParams.get('query') === 'intet' ? [] : HITS });
+      const u = new URL(r.request().url()); asked.push(u.href);
+      if (u.hostname !== 'relay.test') return r.abort();
+      if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'X-Family' } });
+      const json = (status, body) => r.fulfill({ status, json: body, headers: { 'Access-Control-Allow-Origin': '*' } });
+      if (!/^[A-Za-z0-9]{22}$/.test(r.request().headers()['x-family'] || '')) return json(403, {});
+      if (u.searchParams.get('q') === 'nede') return json(502, {});
+      if (u.pathname === '/search') return json(200, { results: u.searchParams.get('q') === 'intet' ? [] : HITS });
       return json(200, { overview: 'English description.' });
     });
-    await c.route('**/config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.DSS_CONFIG=' + JSON.stringify({ projectId: 'p', base: db.url }) }));
+    await c.route('**/config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.DSS_CONFIG=' + JSON.stringify({ projectId: 'p', base: db.url, relay: 'https://relay.test' }) }));
     return p;
   }
   const button = (p, name) => p.getByRole('button', { name, exact: true }), shot = (p, n) => p.screenshot({ path: 'tests/out/' + n + '.png' });
@@ -29,13 +32,13 @@ const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
 
   // A new family
   const mor = await phone(); await mor.goto(SITE);
-  await mor.getByLabel('Start en ny liste').fill('badkey'); await button(mor, 'Opret familiens liste').click(); await mor.getByText('TMDB kender ikke den nøgle').waitFor();
-  await mor.getByLabel('Start en ny liste').fill('goodkey'); await button(mor, 'Opret familiens liste').click();
+  await button(mor, 'Opret familiens liste').click();
   await mor.getByLabel('Hvad hedder du?').fill('Mor'); await button(mor, 'Det er mig').click(); await mor.getByText('Listen er tom').waitFor();
   const link = mor.url(); a.match(link, /#familie=[A-Za-z0-9]{22}$/);
 
   // Find and add
   await button(mor, 'Anbefal noget').click(); await mor.getByLabel('Søg efter').fill('intet'); await mor.getByText('Ingen film eller serier hedder').waitFor();
+  await mor.getByLabel('Søg efter').fill('nede'); await mor.getByText('Søgningen virker ikke lige nu').waitFor();
   await mor.getByLabel('Søg efter').fill('druk'); await button(mor, 'Tilføj Druk').waitFor(); a.equal(await mor.locator('.hit').count(), 2); await shot(mor, 'search');
   await button(mor, 'Tilføj Druk').click(); const druk = p => p.locator('#movie_580175');
   await druk(mor).getByText('English description.').waitFor(); a.match(await druk(mor).innerText(), /Film · 2020 · tilføjet af dig[\s\S]*Anbefales af dig\./);
@@ -72,6 +75,6 @@ const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
   const demo = await phone(); await demo.setViewportSize({ width: 320, height: 640 }); await demo.goto(SITE + '#demo'); await demo.locator('.card').first().waitFor(); a.equal(await demo.locator('.card').count(), 4); a.ok(await wide(demo) <= 0, 'the demo is wider than a small phone');
   const big = await phone(); await big.goto(SITE + '#demo'); await big.locator('.card').first().waitFor(); await shot(big, 'demo');
   await button(demo, 'Du er Far. Åbn familien').click(); await shot(demo, 'family');
-  a.deepEqual(errors, []);
+  a.deepEqual(errors, []); a.ok(asked.length && !asked.some(x => x.includes('api.themoviedb.org') || x.includes(link.split('=')[1])), 'the browser must never ask TMDB itself, nor put the family code in an address');
   await browser.close(); db.close(); console.log('two phones, one list: all as it should be');
 })().catch(e => { console.error(e); process.exit(1); });

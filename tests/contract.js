@@ -9,10 +9,9 @@ const byId = f => Object.fromEntries(f.titles.map(t => [t.id, t.votes]));
 module.exports = async (project, base) => {
   const code = L.newCode(), mor = firestore(project, code, base), far = firestore(project, code, base);
   a.equal(await kind(mor.load()), 'missing');
-  await mor.create('key'); a.equal(await kind(far.create('other')), 'exists');
+  await mor.create(); a.equal(await kind(far.create()), 'exists');
   await Promise.all([mor.setMember('pmor', 'Mor'), far.setMember('pfar', 'Far')]);
   a.deepEqual((await mor.load()).members, { pmor: { name: 'Mor' }, pfar: { name: 'Far' } });
-  await mor.setKey('new key'); a.equal((await far.load()).tmdb, 'new key'); a.equal(Object.keys((await far.load()).members).length, 2);
 
   await Promise.all([mor.add(title('movie_1', 'pmor')), far.add(title('movie_2', 'pfar'))]);
   a.equal(await kind(far.add(title('movie_1', 'pfar'))), 'exists', 'adding the same title again must not replace the first');
