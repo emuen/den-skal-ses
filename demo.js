@@ -17,6 +17,6 @@
   const put = (i, by, at, votes) => Object.assign({}, all[i], { by, at, votes: Object.assign({ [by]: 1 }, votes) });
   window.Demo = { catalog: all, me: 'pfar', family: {
     members: { pmor: { name: 'Mor' }, pfar: { name: 'Far' }, pida: { name: 'Ida' }, poscar: { name: 'Oscar' } },
-    titles: [put(0, 'pmor', 4, { pida: -1 }), put(1, 'pfar', 3, { pmor: 1, poscar: 1 }), put(2, 'poscar', 2, { pida: 1, pmor: 1, pfar: -1 }), put(3, 'pmor', 1, { poscar: -1, pida: -1 })]
+    titles: [put(8, 'pfar', 5, { pida: 2, poscar: 2 }), put(0, 'pmor', 4, { pida: -1, poscar: 2 }), put(1, 'poscar', 3), put(2, 'pida', 2, { pmor: 1, pfar: 1, poscar: 1 }), put(3, 'pmor', 1, { pida: 2 })]
   } };
 })();

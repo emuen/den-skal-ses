@@ -8,7 +8,7 @@ This file is read in every session, so it holds only what every session needs. *
 |---|---|
 | change anything | `harness/guide/everyday.md` |
 | change what it does | the spec for that area, `openspec/specs/<area>/spec.md` |
-| change how it looks | `harness/guide/design.md`, then the design system in `design/system/` (being made from a mood board; until it exists, reuse what `style.css` has) |
+| change how it looks | `harness/guide/design.md`, then the design system in `design/system/` |
 | go live, undo a go-live, make a hotfix | `harness/guide/going-live.md` |
 | do maintenance, change or update the harness | `harness/guide/maintenance.md` |
 | review code | `guide/review.md` |
@@ -23,6 +23,7 @@ Specs say what it must do and why; past decisions are in `openspec/changes/archi
 ## Rules for this project
 Only what is special here; the general rules are in `harness/guide/everyday.md`.
 - **Never lose what somebody else said.** Nobody's recommendation or vote may disappear because another person tapped, or because the network failed. Every save names only the one thing it changes (`store.js`), and `firestore.rules` refuses anything wider.
+- **One recommendation is a finished state.** Usually only one person has seen a title. Never show that as weak, waiting or incomplete, and never tell anyone to skip something a family member recommended.
 - **The family link is the key.** Whoever has the 22-character code can see and vote. Never put a real family's link, names or TMDB key in this repo or in a test: the repo is public. The TMDB key lives only in Cloudflare, as the secret `TMDB_KEY`, typed there by the owner.
 - **The database is closed for new families** (31 December 2026). A new one is made by the owner in Firebase, never by opening the rule again.
 - **`firestore.rules` is not published by itself.** After a change the owner pastes it in Firebase (Firestore Database → Rules). Say so, and give him the text.

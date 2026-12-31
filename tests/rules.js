@@ -24,6 +24,8 @@ if (!HOST) {
   a.equal(await raw('PATCH', t2, bare({ votes: {} })), 403, 'wiping two votes at once');
   a.equal(await raw('PATCH', t2, bare({ title: 'Other', votes: { pfar: 1, pmor: 1 } })), 403, 'rewriting a recommendation');
   a.equal(await kind(mor.vote('movie_2', 'pmor', 5)), 'refused', 'a vote that is no vote');
+  a.equal(await kind(mor.vote('movie_2', 'pfar', 0)), 'refused', 'taking back your own recommendation'); a.equal(await kind(mor.vote('movie_2', 'pfar', -1)), 'refused', 'or turning it round');
+  a.equal(await kind(mor.add(Object.assign(title('movie_8', 'pmor'), { votes: { pfar: 1 } }))), 'refused', 'a title nobody stands by');
   a.equal(await kind(mor.add(title('junk', 'pmor'))), 'refused'); a.equal(await kind(mor.add(Object.assign(title('movie_9', 'pmor'), { extra: 'x' }))), 'refused');
   a.equal(await kind(firestore('demo-dss', L.newCode(), base).add(title('movie_1', 'pmor'))), 'refused', 'a title without a family');
   a.equal(await raw('PATCH', '/' + code + '/other/x', { a: 'b' }), 403, 'anything else');
