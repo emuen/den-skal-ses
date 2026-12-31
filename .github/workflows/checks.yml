@@ -1,0 +1,36 @@
+name: Checks
+# From the harness (foundation). Runs every check in harness.json after each push and on pull requests. Production's
+# ruleset requires the job "checks", so a red result blocks going live.
+on:
+  push:
+    branches-ignore: [data, undo]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.sha }}
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install the project's tools
+        run: |
+          line=$(node -p "(require('./harness.json').install || {}).github || ''")
+          if [ -n "$line" ]; then bash -c "$line"; fi
+      - name: Checks
+        run: node harness/run.js check --github
+      - name: Keep what the checks drew or wrote
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-output
+          path: |
+            tests/out/
+            harness/out/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,37 @@
+# Den skal ses: project guide
+
+A shared list where one family recommends films and series to each other and gives them a like or a dislike. The app is in Danish, used mostly on phones. Plain HTML, CSS and JavaScript on GitHub Pages, nothing to build; the list is stored in Firestore (Firebase's free plan) and titles are found through TMDB. The owner is a product manager, not a coder: explain in plain words, keep replies short.
+
+This file is read in every session, so it holds only what every session needs. **Read the part for the job before you start it:**
+
+| Before you... | Read |
+|---|---|
+| change anything | `harness/guide/everyday.md` |
+| change what it does | the spec for that area, `openspec/specs/<area>/spec.md` |
+| go live, undo a go-live, make a hotfix | `harness/guide/going-live.md` |
+| do maintenance, change or update the harness | `harness/guide/maintenance.md` |
+| review code | `guide/review.md` |
+
+Specs say what it must do and why; past decisions are in `openspec/changes/archive/`. In a chat, run `node harness/run.js start` first.
+
+## Links
+- Production: https://emuen.github.io/den-skal-ses/
+- Beta: https://emuen.github.io/den-skal-ses/beta/
+- Demo with a made-up family: add `#demo` to either link
+
+## Rules for this project
+Only what is special here; the general rules are in `harness/guide/everyday.md`.
+- **Never lose what somebody else said.** Nobody's recommendation or vote may disappear because another person tapped, or because the network failed. Every save names only the one thing it changes (`store.js`), and `firestore.rules` refuses anything wider.
+- **The family link is the key.** Whoever has the 22-character code can see and vote. Never put a real family's link, names or TMDB key in this repo or in a test: the repo is public. The TMDB key is typed into the app by the owner and stored with the family's list.
+- **`firestore.rules` is not published by itself.** After a change the owner pastes it in Firebase (Firestore Database → Rules). Say so, and give him the text.
+- **Beta and production share one database.** Try things in a family of their own or in the demo, not in the real one.
+- **Text from outside is always text,** never markup: use `h()` in `app.js`.
+- The rules check needs Google's emulator. It is skipped in sessions that can't download it and always runs on GitHub: look there before calling a rules change ready.
+
+| File | What it is |
+|---|---|
+| `logic.js` | votes, order, names, links; no screen, no network |
+| `store.js` | saving and loading |
+| `catalog.js` | TMDB search |
+| `app.js`, `style.css` | what the family sees |
+| `config.js` | which Firebase project; empty means demo only |

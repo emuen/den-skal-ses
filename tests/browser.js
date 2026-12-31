@@ -1,0 +1,77 @@
+/* The app in a real browser at phone size, against the stand-in storage and a stand-in TMDB. Two people, two phones. */
+"use strict";
+const { chromium } = require('playwright-core'), a = require('node:assert/strict'), fs = require('fs');
+const fake = require('./fake-firestore.js'), SITE = 'http://localhost:' + (process.env.CHECK_PORT || 8766) + '/';
+const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
+  { media_type: 'movie', id: 580175, title: 'Druk', original_title: 'Druk', release_date: '2020-09-24', overview: '', poster_path: '/x.jpg' },
+  { media_type: 'tv', id: 7, name: '<img src=x onerror=window.hacked=1>', original_name: 'Bad', first_air_date: '2021-01-01', overview: 'En serie.' }];
+
+(async () => {
+  const db = await fake(), errors = [], browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
+  fs.mkdirSync('tests/out', { recursive: true });
+  async function phone() {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }), p = await c.newPage();
+    p.setDefaultTimeout(6000);
+    p.on('pageerror', e => errors.push(e.message));
+    await c.route(u => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname), r => {
+      const u = new URL(r.request().url()), json = (status, body) => r.fulfill({ status, json: body, headers: { 'Access-Control-Allow-Origin': '*' } });
+      if (u.hostname !== 'api.themoviedb.org') return r.abort();
+      if (u.searchParams.get('api_key') !== 'goodkey') return json(401, {});
+      if (u.pathname.endsWith('/search/multi')) return json(200, { results: u.searchParams.get('query') === 'intet' ? [] : HITS });
+      return json(200, { overview: 'English description.' });
+    });
+    await c.route('**/config.js', r => r.fulfill({ contentType: 'text/javascript', body: 'window.DSS_CONFIG=' + JSON.stringify({ projectId: 'p', base: db.url }) }));
+    return p;
+  }
+  const button = (p, name) => p.getByRole('button', { name, exact: true }), shot = (p, n) => p.screenshot({ path: 'tests/out/' + n + '.png' });
+  const wide = p => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const eventually = async (f, want) => { let got; for (let i = 0; i < 40; i++) { got = await f(); if (JSON.stringify(got) === JSON.stringify(want)) return; await new Promise(r => setTimeout(r, 75)); } a.deepEqual(got, want); };
+
+  // A new family
+  const mor = await phone(); await mor.goto(SITE);
+  await mor.getByLabel('Start en ny liste').fill('badkey'); await button(mor, 'Opret familiens liste').click(); await mor.getByText('TMDB kender ikke den nøgle').waitFor();
+  await mor.getByLabel('Start en ny liste').fill('goodkey'); await button(mor, 'Opret familiens liste').click();
+  await mor.getByLabel('Hvad hedder du?').fill('Mor'); await button(mor, 'Det er mig').click(); await mor.getByText('Listen er tom').waitFor();
+  const link = mor.url(); a.match(link, /#familie=[A-Za-z0-9]{22}$/);
+
+  // Find and add
+  await button(mor, 'Anbefal noget').click(); await mor.getByLabel('Søg efter').fill('intet'); await mor.getByText('Ingen film eller serier hedder').waitFor();
+  await mor.getByLabel('Søg efter').fill('druk'); await button(mor, 'Tilføj Druk').waitFor(); a.equal(await mor.locator('.hit').count(), 2); await shot(mor, 'search');
+  await button(mor, 'Tilføj Druk').click(); const druk = p => p.locator('#movie_580175');
+  await druk(mor).getByText('English description.').waitFor(); a.match(await druk(mor).innerText(), /Film · 2020 · tilføjet af dig[\s\S]*Anbefales af dig\./);
+  a.equal(await druk(mor).getByRole('link').getAttribute('href'), 'https://www.justwatch.com/dk/search?q=Druk');
+
+  // Somebody else in the family, from the link
+  const far = await phone(); await far.goto(link); await button(far, 'Mor').waitFor(); await far.getByLabel('Skriv dit navn').fill('Far'); await button(far, 'Det er mig').click();
+  await far.locator('#no-movie_580175').click(); await druk(far).getByText('Anbefales af Mor. Ikke noget for dig.').waitFor();
+  a.equal(await druk(far).getByText('Fjern').count(), 0, 'only the one who added it can remove it');
+  await button(far, 'Anbefal noget').click(); await far.getByLabel('Søg efter').fill('druk'); await far.getByText('På listen').waitFor();
+  await far.locator('.hit').nth(1).getByRole('button').click(); await far.locator('#tv_7').waitFor(); a.equal(await far.evaluate(() => window.hacked), undefined);
+
+  // Mor's phone catches up, and her choice survives a reload
+  await mor.reload(); await druk(mor).getByText('Anbefales af dig. Ikke noget for Far.').waitFor(); a.equal(await mor.locator('.card').count(), 2);
+  await button(mor, 'Serier').click(); a.equal(await mor.locator('.card').count(), 1); await button(mor, 'Alle').click();
+  await mor.locator('#yes-tv_7').click(); await mor.getByLabel('Rækkefølge').selectOption('best'); await eventually(() => mor.locator('.card').evaluateAll(x => x.map(e => e.id)), ['tv_7', 'movie_580175']);
+  await shot(mor, 'list'); a.ok(await wide(mor) <= 0, 'the page is wider than the phone');
+
+  // Quick taps end where the last tap left them
+  db.delay = 60; for (let i = 0; i < 5; i++) await mor.locator('#no-tv_7').click();
+  await eventually(() => mor.locator('#no-tv_7').getAttribute('aria-pressed'), 'true'); await new Promise(r => setTimeout(r, 700)); db.delay = 0;
+  const votes = () => Object.values([...db.docs].find(([n]) => n.endsWith('/tv_7'))[1].votes.mapValue.fields).map(v => v.integerValue).sort();
+  a.deepEqual(votes(), ['-1', '1']); a.equal(await mor.locator('#no-tv_7').getAttribute('aria-pressed'), 'true');
+
+  // Remove and undo keeps everybody's votes
+  await button(mor, 'Fjern Druk').click(); await button(mor, 'Fortryd').click(); await mor.reload(); await druk(mor).getByText('Anbefales af dig. Ikke noget for Far.').waitFor();
+
+  // No connection: the vote is taken back and it says so
+  db.down = true; await mor.locator('#no-movie_580175').click(); await mor.getByText('Ingen forbindelse. Du ser listen').waitFor(); db.down = false;
+  await mor.reload(); await druk(mor).getByText('Anbefales af dig. Ikke noget for Far.').waitFor();
+  await mor.goto(SITE + '?x#familie=' + 'A'.repeat(22)); await mor.getByText('Linket passer ikke').waitFor();
+
+  // The demo, also on a small phone
+  const demo = await phone(); await demo.setViewportSize({ width: 320, height: 640 }); await demo.goto(SITE + '#demo'); await demo.locator('.card').first().waitFor(); a.equal(await demo.locator('.card').count(), 4); a.ok(await wide(demo) <= 0, 'the demo is wider than a small phone');
+  const big = await phone(); await big.goto(SITE + '#demo'); await big.locator('.card').first().waitFor(); await shot(big, 'demo');
+  await button(demo, 'Du er Far. Åbn familien').click(); await shot(demo, 'family');
+  a.deepEqual(errors, []);
+  await browser.close(); db.close(); console.log('two phones, one list: all as it should be');
+})().catch(e => { console.error(e); process.exit(1); });

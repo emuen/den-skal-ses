@@ -1,0 +1,9 @@
+{
+  "model": "sonnet",
+  "env": { "OPENSPEC_TELEMETRY": "0" },
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && node harness/run.js start", "timeout": 300 } ] }
+    ]
+  }
+}

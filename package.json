@@ -1,0 +1,6 @@
+{
+  "name": "den-skal-ses",
+  "private": true,
+  "description": "Only what the checks need. The app itself is plain files and needs nothing installed.",
+  "devDependencies": { "playwright-core": "1.66.1" }
+}
