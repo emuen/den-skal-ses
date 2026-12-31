@@ -18,4 +18,4 @@ The family wants one place to recommend films and series to each other.
 - "Vil se den": a quick answer to the one who recommended, long before anybody has seen it. It never changes the verdict, goes away when you say what you think, and the recommender is told once at the top of the list.
 - The verdict in words and colour: red with names when everybody who has seen it recommends it, green "Delte meninger" when somebody disagrees. One recommendation is full strength, because usually only one has seen it. The app never says to skip a title: somebody close recommended it.
 - A new look with its own design system in design/system/: printed cinema posters, slab type, flat ink on paper.
-- The link to JustWatch says what it answers: "Hvor kan jeg se den?".
+- The link to JustWatch says what it answers: "Hvor kan den ses?".
