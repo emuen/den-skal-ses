@@ -1,0 +1,53 @@
+{
+  "name": "Den skal ses",
+  "repo": "emuen/den-skal-ses",
+  "links": {
+    "production": "https://emuen.github.io/den-skal-ses/",
+    "beta": "https://emuen.github.io/den-skal-ses/beta/"
+  },
+  "install": {
+    "session": "npm ci --silent",
+    "github": "npm ci"
+  },
+  "serve": {
+    "run": "python3 -m http.server $CHECK_PORT",
+    "port": 8766,
+    "ready": "/index.html"
+  },
+  "checks": [
+    {
+      "name": "Unit",
+      "run": "node --test tests/unit.js"
+    },
+    {
+      "name": "Store",
+      "run": "node --test tests/store.js"
+    },
+    {
+      "name": "Rules",
+      "run": "node tests/rules.js"
+    },
+    {
+      "name": "Browser",
+      "run": "node tests/browser.js"
+    }
+  ],
+  "drill": {
+    "files": [
+      "logic.js"
+    ],
+    "run": "node tests/unit.js"
+  },
+  "publish": [
+    "index.html",
+    "style.css",
+    "config.js",
+    "logic.js",
+    "store.js",
+    "catalog.js",
+    "demo.js",
+    "app.js",
+    "assets"
+  ],
+  "limits": {}
+}

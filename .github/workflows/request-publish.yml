@@ -1,0 +1,14 @@
+name: Request publish
+# From the harness (foundation, "pages"). A push to beta or lab starts "Publish site" on main.
+on:
+  push:
+    branches: [beta, lab]
+permissions:
+  actions: write
+jobs:
+  request:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main -R "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,47 @@
+name: Publish site
+# From the harness (foundation, "pages"). Publishes to GitHub Pages: production at the root, the work branch and an
+# experiment in folders of their own. Runs on every push to production; request-publish.yml starts it for the others,
+# because only the default branch may publish.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Build
+        run: |
+          for b in $(node -p "Object.values(require('./harness/lib.js').config().branches).join(' ')"); do
+            if git rev-parse -q --verify "origin/$b" >/dev/null; then git worktree add -q --detach "$RUNNER_TEMP/branches/$b" "origin/$b"; fi
+          done
+          node harness/run.js build-site site "$RUNNER_TEMP/branches"
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deployment
+        uses: actions/deploy-pages@v4
+      - name: The links load, with the right titles
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          sleep 20
+          cd site; fail=0
+          for page in $(ls index.html */index.html 2>/dev/null); do
+            want=$(grep -o '<title>[^<]*' "$page" | head -1)
+            got=$(curl -fsSL "${SITE%/}/${page%index.html}" | grep -o '<title>[^<]*' | head -1)
+            echo "$page: $got"; [ "$want" = "$got" ] || { echo "::error::$page shows '$got', expected '$want'"; fail=1; }
+          done
+          exit $fail
