@@ -5,17 +5,17 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /families/{code} {
       function okFamily(d) {
-        return d.keys().hasOnly(['tmdb', 'members']) && d.tmdb is string && d.tmdb.size() < 600
-          && d.members is map && d.members.size() <= 40;
+        return d.keys().hasOnly(['members']) && d.members is map && d.members.size() <= 40;
       }
       allow get: if true;
-      allow create: if code.matches('^[A-Za-z0-9]{22}$') && okFamily(request.resource.data);
+      // Closed: our family exists, and nobody else can start one here.
+      allow create: if false;
       // Nobody can be dropped from the family by accident.
       allow update: if okFamily(request.resource.data)
         && request.resource.data.members.keys().hasAll(resource.data.members.keys());
 
       match /titles/{id} {
-        function okVotes(v) { return v is map && v.size() <= 40 && v.values().hasOnly([1, -1]); }
+        function okVotes(v) { return v is map && v.size() <= 40 && v.values().hasOnly([1, -1, 2]); }   // recommends, not for me, wants to see it
         allow get, list: if true;
         allow create: if exists(/databases/$(database)/documents/families/$(code))
           && id.matches('^(movie|tv)_[0-9]+$')
@@ -23,11 +23,14 @@ service cloud.firestore {
           && request.resource.data.title is string && request.resource.data.title.size() < 500
           && request.resource.data.overview is string && request.resource.data.overview.size() < 5000
           && request.resource.data.by is string
-          && okVotes(request.resource.data.votes);
-        // One update = one person's vote. Never the recommendation itself, never several votes at once.
+          && okVotes(request.resource.data.votes)
+          && request.resource.data.votes.get(request.resource.data.by, 0) == 1;
+        // One update = one person's answer. Never the recommendation itself, never several at once, and never the
+        // answer of whoever put it on the list: they stand by it.
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
           && okVotes(request.resource.data.votes)
-          && request.resource.data.votes.diff(resource.data.votes).affectedKeys().size() <= 1;
+          && request.resource.data.votes.diff(resource.data.votes).affectedKeys().size() <= 1
+          && !request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasAny([resource.data.by]);
         allow delete: if true;
       }
     }

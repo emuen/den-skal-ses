@@ -28,7 +28,6 @@
       }
     }
     return {
-      create: tmdb => patch(doc, { tmdb, members: {} }, false),
       async load() {
         const family = L.plain((await call('GET', doc)).fields), titles = [];
         let page = '';
@@ -37,9 +36,8 @@
           (r.documents || []).forEach(d => titles.push(Object.assign({ votes: {} }, L.plain(d.fields), { id: d.name.split('/').pop() })));
           page = r.nextPageToken;
         } while (page);
-        return { tmdb: family.tmdb || '', members: family.members || {}, titles };
+        return { members: family.members || {}, titles };
       },
-      setKey: tmdb => patch(doc, { tmdb }, true, 'tmdb'),
       setMember: (id, name) => patch(doc, { members: { [id]: { name } } }, true, 'members.' + id),
       add: title => { const t = Object.assign({}, title); delete t.id; return patch(doc + '/titles/' + title.id, t, false); },
       vote: (id, person, vote) => patch(doc + '/titles/' + id, { votes: vote ? { [person]: vote } : {} }, true, 'votes.' + person),
@@ -51,7 +49,7 @@
   function demo(start) {
     const s = structuredClone(start), find = id => { const t = s.titles.find(x => x.id === id); if (!t) throw new Problem('missing'); return t; };
     return {
-      create: async () => {}, load: async () => structuredClone(s), setKey: async k => { s.tmdb = k; },
+      load: async () => structuredClone(s),
       setMember: async (id, name) => { s.members[id] = { name }; },
       add: async t => { if (s.titles.some(x => x.id === t.id)) throw new Problem('exists'); s.titles.push(structuredClone(t)); },
       vote: async (id, p, v) => { const t = find(id); t.votes = L.withVote(t, p, v).votes; },

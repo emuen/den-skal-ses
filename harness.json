@@ -16,12 +16,24 @@
   },
   "checks": [
     {
+      "name": "Stamp",
+      "run": "node tests/stamp.js"
+    },
+    {
       "name": "Unit",
       "run": "node --test tests/unit.js"
     },
     {
       "name": "Store",
       "run": "node --test tests/store.js"
+    },
+    {
+      "name": "Sync",
+      "run": "node --test tests/sync.js"
+    },
+    {
+      "name": "Relay",
+      "run": "node --test tests/relay.js"
     },
     {
       "name": "Rules",
@@ -34,9 +46,10 @@
   ],
   "drill": {
     "files": [
-      "logic.js"
+      "logic.js",
+      "sync.js"
     ],
-    "run": "node tests/unit.js"
+    "run": "node tests/unit.js && node tests/sync.js"
   },
   "publish": [
     "index.html",
@@ -44,6 +57,7 @@
     "config.js",
     "logic.js",
     "store.js",
+    "sync.js",
     "catalog.js",
     "demo.js",
     "app.js",

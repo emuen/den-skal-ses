@@ -5,11 +5,11 @@ const contract = require('./contract.js'), fake = require('./fake-firestore.js')
 test('the contract', async t => { const f = await fake(); t.after(f.close); await contract('p', f.url); });
 test('the contract, when the rules answer before the "must exist"', async t => { const f = await fake(); t.after(f.close); f.rulesFirst = true; await contract('p', f.url); });
 test('two saves in the same instant: tried again, and given up as no connection', async t => {
-  const f = await fake(); t.after(f.close); const s = S.firestore('p', 'c', f.url); f.aborts = 2; await s.create('k'); a.equal((await s.load()).tmdb, 'k');
-  f.aborts = 99; a.equal(await contract.kind(s.setKey('x')), 'network');
+  const f = await fake(); t.after(f.close); const s = S.firestore('p', 'c', f.url); await contract.family('p', f.url, 'c'); f.aborts = 2; await s.setMember('p', 'x'); a.deepEqual((await s.load()).members, { p: { name: 'x' } });
+  f.aborts = 99; a.equal(await contract.kind(s.setMember('p', 'x')), 'network');
 });
 test('a list of more than one page comes back whole', async t => {
-  const f = await fake(); t.after(f.close); const s = S.firestore('p', 'c', f.url); await s.create('k');
+  const f = await fake(); t.after(f.close); const s = S.firestore('p', 'c', f.url); await contract.family('p', f.url, 'c');
   for (let i = 0; i < 301; i++) await s.add(contract.title('movie_' + i, 'pmor'));
   a.equal((await s.load()).titles.length, 301);
 });

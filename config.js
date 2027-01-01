@@ -1,3 +1,3 @@
-/* Which Firebase project the family's list is stored in. Not a secret: firestore.rules decides what anyone may do.
-   Empty until the owner has created the project; until then the app only runs as a demo. */
-window.DSS_CONFIG = { projectId: '' };
+/* Which Firebase project the list is stored in, and the relay that searches for titles. Neither is a secret: firestore.rules decides what anyone may do.
+   If it is empty, the app only runs as a demo. */
+window.DSS_CONFIG = { projectId: 'den-skal-ses', relay: 'https://den-skal-ses.emuen.workers.dev' };

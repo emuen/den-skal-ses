@@ -16,7 +16,7 @@ test('the code is read from the link, and only a whole one', () => {
   a.equal(L.codeFrom('#familie=' + c.slice(1)), ''); a.equal(L.codeFrom('#familie=' + c + 'x'), ''); a.equal(L.codeFrom(''), ''); a.equal(L.codeFrom(undefined), '');
 });
 test('a tap votes, the other thumb changes it, the same thumb takes it back', () => {
-  a.equal(L.nextVote(0, 1), 1); a.equal(L.nextVote(1, -1), -1); a.equal(L.nextVote(1, 1), 0); a.equal(L.nextVote(-1, -1), 0);
+  a.equal(L.nextVote(0, 1), 1); a.equal(L.nextVote(1, -1), -1); a.equal(L.nextVote(1, 1), 0); a.equal(L.nextVote(-1, -1), 0); a.equal(L.nextVote(2, 1), 1, 'an opinion replaces "vil se den"'); a.equal(L.nextVote(2, 2), 0);
 });
 test('a vote touches only your own', () => {
   const t = T('movie_1', 1, { p1: 1, p2: -1 });
@@ -34,10 +34,33 @@ test('order and filter', () => {
   a.deepEqual(ids(all, '', 'best'), ['a', 'd', 'c', 'b']);
   a.deepEqual(ids([T('a', 1, { p1: 1 }), T('b', 2, { p1: 1 })], '', 'best'), ['b', 'a']); a.deepEqual(all.map(t => t.id), ['a', 'b', 'c', 'd']);
 });
-test('names, you first', () => {
-  const t = T('x', 1, { p4: 1, p1: 1, p3: 1, p2: -1, gone: -1 });
-  a.equal(L.names(t, 1, M, 'p3'), 'dig, Mor og Åse'); a.equal(L.names(t, 1, M, 'p1'), 'dig, Ida og Åse');
-  a.equal(L.names(t, -1, M, 'p1'), 'en i familien og Far'); a.equal(L.names(T('x', 1, { p1: 1 }), 1, M, ''), 'Mor'); a.equal(L.names({}, 1, M, 'p1'), '');
+const V = (votes, by, me, members) => L.verdict({ id: 'x', by, votes }, members || M, me);
+test('one recommendation is said at full strength, whoever else has answered or not', () => {
+  a.deepEqual(V({ p2: 1 }, 'p2', 'p1'), { split: false, text: 'Far anbefaler den', detail: '' });
+  a.equal(V({ p2: 1 }, 'p2', 'p2').text, 'Du anbefaler den'); a.equal(V({ p2: 1, p1: 2, p3: 2 }, 'p2', 'p4').text, 'Far anbefaler den', 'interest never changes the verdict');
+  a.equal(V({ p2: 1, p1: 1 }, 'p2', 'p3').text, 'Far og Mor anbefaler den'); a.equal(V({ p2: 1, p1: 1, p4: 1 }, 'p2', 'p1').text, 'Du, Far og Åse anbefaler den');
+});
+test('everybody, many, and two in a family of two', () => {
+  a.equal(V({ p1: 1, p2: 1, p3: 1, p4: 1 }, 'p1', 'p1').text, 'Alle anbefaler den');
+  const big = Object.assign({ p5: { name: 'Bo' } }, M); a.equal(V({ p1: 1, p2: 1, p3: 1, p4: 1 }, 'p1', '', big).text, '4 anbefaler den');
+  a.equal(V({ p1: 1, p2: 1 }, 'p1', 'p1', { p1: M.p1, p2: M.p2 }).text, 'Du og Far anbefaler den');
+});
+test('split only when somebody has seen it and disagrees', () => {
+  a.deepEqual(V({ p1: 1, p3: -1, p2: 2 }, 'p1', 'p3'), { split: true, text: 'Delte meninger', detail: 'Mor anbefaler den. Ikke noget for dig.' });
+  a.equal(V({ p1: 1, p3: -1, gone: -1 }, 'p1', 'p1').detail, 'Du anbefaler den. Ikke noget for en i familien og Ida.');
+});
+test('whoever put it on the list always stands by it, also on lists from before', () => {
+  a.equal(V({ p1: -1 }, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(V(undefined, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(L.count({ by: 'p1', votes: {} }, 1), 1);
+});
+test('who wants to see it', () => {
+  const I = (votes, me) => L.interest({ by: 'p1', votes }, M, me);
+  a.equal(I({ p1: 1 }, 'p1'), ''); a.equal(I({ p1: 1, p2: 2 }, 'p1'), 'Far vil se den!'); a.equal(I({ p2: 2, p4: 2, p3: 2 }, 'p4'), 'Du, Far og Ida vil se den!');
+  a.equal(L.interest({ by: 'p1', votes: { gone: 2 } }, M, 'p1'), 'En i familien vil se den!');
+});
+test('the one who recommended is told once, about their own titles only', () => {
+  const list = [{ id: 'a', title: 'Klaus', by: 'p2', votes: { p2: 1, p3: 2, p1: 2, p4: 1 } }, { id: 'b', title: 'Druk', by: 'p1', votes: { p3: 2 } }, { id: 'c', title: 'Dune', by: 'p2', votes: {} }];
+  a.deepEqual(L.news(list, M, 'p2', []), [{ keys: ['a:p3', 'a:p1'], text: 'Ida og Mor vil se Klaus, som du anbefalede.' }]);
+  a.deepEqual(L.news(list, M, 'p2', ['a:p1']).map(n => n.text), ['Ida vil se Klaus, som du anbefalede.']); a.deepEqual(L.news(list, M, 'p2', ['a:p1', 'a:p3']), []);
 });
 test('JustWatch: Danish search on the original title, or the Danish one if the original is in another alphabet', () => {
   const q = (title, original) => decodeURIComponent(L.justwatch({ title, original }).replace('https://www.justwatch.com/dk/search?q=', ''));
@@ -50,6 +73,18 @@ test('search hits', () => {
     { id: 'movie_5', type: 'movie', title: 'Druk', original: 'Druk', year: '2020', overview: 'Om', poster: '/a.jpg' });
   a.deepEqual(L.fromTmdb({ media_type: 'tv', id: 6, name: 'Borgen', original_name: 'Borgen', first_air_date: null }), { id: 'tv_6', type: 'tv', title: 'Borgen', original: 'Borgen', year: '', overview: '', poster: '' });
   a.equal(L.fromTmdb({ media_type: 'person', id: 1, name: 'Mads' }), null); a.equal(L.fromTmdb({ media_type: 'movie', id: 1 }), null);
+});
+test('half-typed Danish words are asked both ways', () => {
+  a.deepEqual(L.spellings('Kærl'), ['Kærl', 'Kaerl']); a.deepEqual(L.spellings('ÆØÅ æøå'), ['ÆØÅ æøå', 'AeOA aeoa']); a.deepEqual(L.spellings('Amélie'), ['Amélie', 'Amelie']);
+  a.deepEqual(L.spellings('  Klovn   the '), ['Klovn the'], 'plain letters: one search'); a.deepEqual(L.spellings('Så'.normalize('NFD')), ['Så', 'Sa'], 'å as a + ring');
+  a.deepEqual(L.spellings('Straße œuvre Œ'), ['Straße œuvre Œ', 'Strasse oeuvre Oe']);
+});
+test('hits that have what was typed come first, each once', () => {
+  const H = (id, title, original) => ({ id, title, original: original || title }), ids = x => x.map(t => t.id);
+  const kron = H(1, 'Kron'), kr = H(2, 'Krøniken'), of = H(3, 'The Chronicle', 'Krønike'), mid = H(4, 'Ukrøn');
+  a.deepEqual(ids(L.mergeHits('krøn', [[kron], [mid, kron, kr, of]])), [2, 3, 1, 4]);
+  a.deepEqual(ids(L.mergeHits('Mænd og h', [[], [H(5, 'Mænd & høns'), H(6, 'Mænd og høns')]])), [6, 5]);
+  a.deepEqual(ids(L.mergeHits('Kron', [[kr, kron]])), [2, 1], 'an ordinary search keeps the order it came in'); a.deepEqual(L.mergeHits('æ', [[], []]), []);
 });
 test('stored and read back unchanged', () => {
   const v = { title: 'Æ "ø" å', at: 1798727600000, votes: { p1: 1, p2: -1 }, none: {}, empty: '' };
