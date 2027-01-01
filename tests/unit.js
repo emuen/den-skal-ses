@@ -32,19 +32,25 @@ test('order and filter', () => {
 });
 const V = (votes, by, me, members) => L.verdict({ id: 'x', by, votes }, members || M, me);
 test('one recommendation is said at full strength, whoever else has answered or not', () => {
-  a.deepEqual(V({ p2: 1 }, 'p2', 'p1'), { split: false, text: 'Far anbefaler den', detail: '', ratings: [] });
+  a.deepEqual(V({ p2: 1 }, 'p2', 'p1'), { state: 'recommended', text: 'Far anbefaler den', detail: '', ratings: [] });
   a.equal(V({ p2: 1 }, 'p2', 'p2').text, 'Du anbefaler den'); a.deepEqual(V({ p2: 1, p1: 2, p3: 2 }, 'p2', 'p4'), V({ p2: 1 }, 'p2', 'p4'), 'interest never changes the verdict');
   a.equal(V({ p2: 1, p1: 1 }, 'p2', 'p3').text, 'Far og Mor anbefaler den', 'two who added it at the same moment');
-  a.equal(V({ p1: 1, p2: 1, p3: 1, p4: 1 }, 'p1', '').text, '4 anbefaler den');
+  a.equal(V({ p1: 1, p2: 1, p3: 1, p4: 1 }, 'p1', '').detail, '4 anbefaler den.');
 });
 test('hats are shown with who gave them, you first', () => {
-  a.deepEqual(V({ p1: 15, p3: 13, p4: 14 }, 'p2', 'p3'), { split: false, text: 'Far anbefaler den', detail: '', ratings: [{ name: 'Du', hats: 3 }, { name: 'Mor', hats: 5 }, { name: 'Åse', hats: 4 }] });
+  a.deepEqual(V({ p1: 15, p3: 13, p4: 14 }, 'p2', 'p3'), { state: 'loved', text: 'Stor opbakning', detail: 'Far anbefaler den.', ratings: [{ name: 'Du', hats: 3 }, { name: 'Mor', hats: 5 }, { name: 'Åse', hats: 4 }] });
   a.deepEqual(V({ gone: 14 }, 'p2', 'p1').ratings, [{ name: 'En i familien', hats: 4 }]);
 });
 test('split only when somebody has seen it and gives one or two hats', () => {
-  a.deepEqual(V({ p1: 1, p3: 12, p2: 2 }, 'p1', 'p3'), { split: true, text: 'Delte meninger', detail: 'Mor anbefaler den.', ratings: [{ name: 'Du', hats: 2 }] });
-  a.equal(V({ p3: 11 }, 'p1', 'p1').detail, 'Du anbefaler den.'); a.equal(V({ p3: 13 }, 'p1', 'p1').split, false);
+  a.deepEqual(V({ p1: 1, p3: 12, p2: 2 }, 'p1', 'p3'), { state: 'split', text: 'Delte meninger', detail: 'Mor anbefaler den.', ratings: [{ name: 'Du', hats: 2 }] });
+  a.equal(V({ p3: 11 }, 'p1', 'p1').detail, 'Du anbefaler den.'); a.equal(V({ p3: 13 }, 'p1', 'p1').state, 'recommended');
   a.deepEqual(V({ p3: -1 }, 'p1', 'p1'), V({}, 'p1', 'p1'), 'an answer the app no longer knows is no answer');
+});
+test('a lot of support takes three who stand behind it, and nobody against', () => {
+  const state = votes => V(votes, 'p1', 'p1').state;
+  a.equal(state({ p2: 14, p3: 15 }), 'loved'); a.equal(state({ p2: 1, p3: 14 }), 'loved', 'recommending it too counts as well');
+  a.equal(state({ p2: 15 }), 'recommended'); a.equal(state({ p2: 15, p3: 13, p4: 2 }), 'recommended', 'three hats and wishes are not support');
+  a.equal(state({ p2: 15, p3: 15, p4: 12 }), 'split');
 });
 test('whoever put it on the list always stands by it, also on lists from before', () => {
   a.equal(V({ p1: -1 }, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(V(undefined, 'p1', 'p2').text, 'Mor anbefaler den'); a.deepEqual(V({ p1: 11 }, 'p1', 'p2').ratings, []);

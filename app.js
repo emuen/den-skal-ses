@@ -125,7 +125,7 @@
     const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me);
     const fresh = s.strips && want && s.strips[t.id] !== want;   // stuck on once, not at every redraw
     return h('li', { className: 'card', id: t.id },
-      h('div', { className: 'verdict' + (v.split ? ' split' : '') }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail),
+      h('div', { className: 'verdict ' + v.state }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail),
         v.ratings.length > 0 && h('ul', { className: 'ratings' }, v.ratings.map(rating))),
       h('div', { className: 'film' }, poster(t, 'w185'),
         h('div', {},

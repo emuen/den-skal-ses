@@ -4,7 +4,9 @@ First feedback from the family, 1 January 2027: well received. The owner wants h
 
 ## What Changes
 
-- One to five felt hats take the place of the stars, on the card and in the answers. The same hat for everybody. Nothing else changes: what is stored, the order, the rules in Firebase and the rest of the look stay as they are live. (verdict, list)
+- New colours for the verdict, because red read as bad and green as good: recommended is green, split opinions are ink (neither good nor bad), and there is no red. (verdict, look)
+- A third verdict, which the family expected: "Stor opbakning", in gold, when at least three stand behind a title (they recommend it or give four or five hats) and nobody gives one or two. (verdict)
+- One to five felt hats take the place of the stars, on the card and in the answers. The same hat for everybody. What is stored, the order, the rules in Firebase and the rest of the look stay as they are live. (verdict, list)
 
 ## Tried on beta and turned down by the owner, 1 January 2027
 
@@ -14,4 +16,4 @@ First feedback from the family, 1 January 2027: well received. The owner wants h
 
 ## Still open from the feedback
 
-Red reads as bad and green as good; recommending and five hats are hard to tell apart; whoever recommends can't say how good it is; nobody finds the page about a film by themselves. Wait for the owner before doing anything about these.
+Recommending and five hats are hard to tell apart; whoever recommends can't say how good it is; nobody finds the page about a film by themselves. Wait for the owner before doing anything about these.

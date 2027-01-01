@@ -4,6 +4,7 @@
   /* What one person can have said about a title. Hats are stored as 11 to 15, so they can't be mistaken for the others.
      Anything else stored is no answer. */
   const RECOMMENDS = 1, WANT = 2, HATS = 10;
+  const MANY = 3;   // this many behind a title, the one who recommends it included, is a lot of support
   const hatted = hats => HATS + hats;
   const hatsOf = vote => (vote > HATS ? vote - HATS : 0);
 
@@ -46,13 +47,14 @@
   const nameOf = (members, p) => (members[p] && members[p].name) || 'en i familien';
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 
-  /* What the family thinks. One recommendation is enough for full strength; the colour changes only when somebody has seen it
-     and didn't like it (one or two hats). "Vil se den" never touches the verdict. Hats are always shown with who gave them. */
+  /* What the family thinks. One recommendation is enough for full strength. It is 'split' when somebody has seen it and didn't
+     like it (one or two hats), and otherwise 'loved' when at least three stand behind it: they recommend it or give four or five. "Vil se den" never touches the verdict. Hats are always shown with who gave them. */
   function verdict(title, members, me) {
     const yes = people(title, RECOMMENDS, members, me), line = (yes.length > 3 ? yes.length : capital(list(yes))) + ' anbefaler den';
     const ratings = voters(title, members, me, hatsOf).map(p => ({ name: capital(p.name), hats: hatsOf(p.vote) }));
-    const split = ratings.some(r => r.hats < 3);
-    return { split, text: split ? 'Delte meninger' : line, detail: split ? line + '.' : '', ratings };
+    const behind = yes.length + ratings.filter(r => r.hats > 3).length;
+    const state = ratings.some(r => r.hats < 3) ? 'split' : behind >= MANY ? 'loved' : 'recommended';
+    return { state, text: { split: 'Delte meninger', loved: 'Stor opbakning', recommended: line }[state], detail: state === 'recommended' ? '' : line + '.', ratings };
   }
   const interest = (title, members, me) => { const who = people(title, WANT, members, me); return who.length ? capital(list(who)) + ' vil se den!' : ''; };
 
