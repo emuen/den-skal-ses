@@ -105,6 +105,15 @@ let aboutIsDown = false;
   await far.goto(SITE + '?film' + filmLink.slice(filmLink.indexOf('#'))); await druk(far).waitFor(); await eventually(async () => await top(far, '#movie_580175') < 200, true); a.equal(far.url().includes('film='), false);
   await button(far, 'Serier').click(); await far.evaluate(h => { location.hash = h; }, filmLink.slice(filmLink.indexOf('#'))); await druk(far).waitFor();
   await far.evaluate(h => { location.hash = h; }, link.slice(link.indexOf('#')) + '&film=movie_404'); await far.getByText('Den er ikke på listen længere.').waitFor(); await far.setViewportSize({ width: 390, height: 844 });
+  // The same with the list open and something under way: the answer stays, "Fjern" is carried out, and a sheet gives way
+  const filmHash = filmLink.slice(filmLink.indexOf('#')), jump = p => p.evaluate(x => { location.hash = x; }, filmHash);
+  db.delay = 400; await far.locator('#hat3-movie_580175').click(); await jump(far); await far.waitForTimeout(200);
+  a.equal(await far.locator('#hat3-movie_580175').getAttribute('aria-pressed'), 'true'); await far.waitForTimeout(1500); db.delay = 0;
+  a.equal(await far.locator('#hat3-movie_580175').getAttribute('aria-pressed'), 'true');
+  await button(far, 'Mere om Druk').click(); await far.locator('dialog').waitFor(); await jump(far); await far.locator('dialog').waitFor({ state: 'detached' });
+  const mine = far.locator('#tv_7'); await mine.getByRole('button', { name: /^Fjern/ }).click(); await mine.waitFor({ state: 'detached' }); await jump(far); await far.waitForTimeout(300);
+  a.equal(await mine.count(), 0); await button(far, 'Fortryd').click(); await mine.waitFor();
+  await far.locator('#hat2-movie_580175').click(); await eventually(() => far.locator('#hat2-movie_580175').getAttribute('aria-pressed'), 'true'); await far.waitForTimeout(200);
   const ny = await phone(); await ny.goto(filmLink); await button(ny, 'Mor').click(); await druk(ny).waitFor(); await ny.close();
   await shot(mor, 'list'); a.ok(await wide(mor) <= 0, 'the page is wider than the phone');
 

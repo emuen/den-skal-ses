@@ -6,7 +6,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: One recommendation is enough
-A title that nobody has given fewer than three hats SHALL be shown in full strength, in green and with the name of whoever recommends it, however few have answered. It SHALL never look weak, waiting or incomplete.
+A title that nobody has given fewer than three hats SHALL be shown in full strength, in green (gold when it has a lot of support) and with the name of whoever recommends it, however few have answered. It SHALL never look weak, waiting or incomplete.
 Checked by: Unit for the words; the look by eye
 
 #### Scenario: Only one has seen it

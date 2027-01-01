@@ -198,9 +198,17 @@
   /* Somebody was sent here from "Fortæl familien": straight to that title, also if they had hidden it. */
   function land() {
     const id = s.goTo; s.goTo = '';
-    if (!s.family.titles.some(t => t.id === id)) return toast('Den er ikke på listen længere.');
     if (s.hidden.includes(id)) show(id);
-    document.getElementById(id).scrollIntoView();
+    const place = document.getElementById(id);
+    if (place) place.scrollIntoView(); else toast('Den er ikke på listen længere.');
+  }
+  const cleanAddress = () => history.replaceState(null, '', '#familie=' + s.code);
+  /* The same, when the list is open already. What is under way, such as a save or a "Fortryd", goes on undisturbed. */
+  async function goTo(id) {
+    cleanAddress();
+    document.querySelectorAll('dialog').forEach(d => d.close());
+    await s.sync.refresh().catch(() => {});   // it may have been added a moment ago
+    s.goTo = id; s.type = ''; draw();
   }
 
   /* ---- dialogs ---- */
@@ -372,6 +380,7 @@
       h('p', { style: 'margin-top:20px' }, h('a', { href: '#demo', onclick: () => setTimeout(() => location.reload()) }, 'Prøv den med en opdigtet familie')));
   }
   async function enter(code) {
+    finishRemoving();   // in the list being left
     s.code = code; s.store = isDemo ? window.Store.demo(window.Demo.family) : window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base);
     s.goTo = L.titleFrom(location.hash); s.type = ''; s.family = null; s.strips = null; s.leaving = null; s.entered = false; s.hidden = hidden(); s.told = remembered('told');
     const sync = window.Sync.start(s.store, () => { if (s.sync === sync) draw(); });
@@ -380,7 +389,7 @@
     s.entered = true;
     if (isDemo) { s.me = window.Demo.me; return draw(); }
     /* The code stays in the address, so a shortcut on the home screen opens the same family. */
-    memory.set('code', code); history.replaceState(null, '', '#familie=' + code);
+    memory.set('code', code); cleanAddress();
     s.me = memory.get('me'); draw();
   }
   async function open() {
@@ -401,9 +410,10 @@
   document.addEventListener('visibilitychange', look);
   setInterval(() => { if (!document.hidden) look(); }, 60000);
   window.addEventListener('hashchange', () => {
-    const code = L.codeFrom(location.hash);
+    const code = L.codeFrom(location.hash), title = L.titleFrom(location.hash);
     if (isDemo !== /^#demo/.test(location.hash) && !window.DSS_DEMO) return location.reload();   // between the demo and a family
-    if (code && (code !== s.code || L.titleFrom(location.hash))) open();
+    if (code && title && code === s.code && s.entered) goTo(title);
+    else if (code && (code !== s.code || title)) open();
   });
   open();
 })();
