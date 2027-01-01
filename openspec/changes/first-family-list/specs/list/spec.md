@@ -9,8 +9,8 @@ Checked by: Browser
 - **THEN** the film is on her list
 
 ### Requirement: Nobody's words are lost
-A save SHALL change only the one thing the person did. Nobody's recommendation or answer SHALL disappear because somebody else tapped at the same time, or because the network failed. What the screen shows SHALL end as what is really stored.
-Checked by: Store, Rules, Browser
+A save SHALL change only the one thing the person did. Nobody's recommendation or answer SHALL disappear because somebody else tapped at the same time, or because the network failed. When somebody taps several times, the last tap SHALL be the one that is stored. What the screen shows SHALL end as what is really stored.
+Checked by: Store, Sync, Rules, Browser
 
 #### Scenario: Two people answer at the same moment
 - **WHEN** Mor and Far answer about the same film at once
@@ -29,7 +29,7 @@ Checked by: Store, Rules for the first part; the second by eye
 - **THEN** it says "På listen" and can't be added
 
 ### Requirement: Taking off and hiding
-Only whoever put a title on the list SHALL be offered "Fjern", which takes it off for everybody. Everybody else SHALL be offered "Skjul", which hides it on their own phone only. Both SHALL offer "Fortryd" right away, and undoing "Fjern" SHALL bring back everybody's answers. Hidden titles SHALL be able to come back later. There is no login, so this is kept by the app, not by the database.
+Only whoever put a title on the list SHALL be offered "Fjern", which takes it off for everybody. Everybody else SHALL be offered "Skjul", which hides it on their own phone only. Both SHALL offer "Fortryd" right away. A title SHALL NOT be removed until that chance is gone, so undoing it loses nobody's answers; leaving the app ends the chance, and then it is removed at the latest when that phone opens the app again. Hidden titles SHALL be able to come back later. There is no login, so this is kept by the app, not by the database.
 Checked by: Browser
 
 #### Scenario: Too many recommendations from one person

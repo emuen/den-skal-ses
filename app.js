@@ -5,12 +5,13 @@
   const isDemo = /^#demo/.test(location.hash) || !!window.DSS_DEMO;
   /* Production and beta share an address, so each remembers under its own folder name. */
   const spot = 'den-skal-ses:' + location.pathname.replace(/[^/]*$/, '');
-  const memory = {
+  const nothing = { get: () => '', set: () => {} };   // the demo remembers nothing
+  const memory = isDemo ? nothing : {
     get: k => { try { return localStorage.getItem(spot + k) || ''; } catch (e) { return ''; } },
     set: (k, v) => { try { localStorage.setItem(spot + k, v); } catch (e) { /* private browsing: asked again next time */ } }
   };
   const remembered = k => { try { return JSON.parse(memory.get(k)) || []; } catch (e) { return []; } };
-  const s = { store: null, code: '', me: '', family: null, type: '', sort: 'new', open: new Set(), hidden: [], told: [], strips: null, offline: false, busy: 0 };
+  const s = { store: null, sync: null, code: '', me: '', family: null, type: '', sort: 'new', open: new Set(), hidden: [], told: [], strips: null, leaving: null };
 
   /* Builds elements; text is always text, never markup, whatever a title or a name contains. */
   function h(tag, props, ...kids) {
@@ -23,42 +24,60 @@
     e.append(...kids.flat().filter(x => x !== null && x !== undefined && x !== false));
     return e;
   }
-  let toastTimer;
+  /* A short message at the bottom. Returns a function that closes it, if it is still the one showing. */
   function toast(text, action, run) {
-    clearTimeout(toastTimer);
-    const close = () => document.getElementById('toast').replaceChildren();
+    const place = document.getElementById('toast');
+    const close = () => message.remove();
+    const message = h('div', {}, text, action && h('button', { onclick: () => { close(); run(); } }, action));
     /* A dialog covers everything else, so the message has to be inside it. */
-    (document.querySelector('dialog[open]') || document.body).append(document.getElementById('toast'));
-    document.getElementById('toast').replaceChildren(h('div', {}, text, action && h('button', { onclick: () => { close(); run(); } }, action)));
-    toastTimer = setTimeout(close, action ? 7000 : 3500);
+    (document.querySelector('dialog[open]') || document.body).append(place);
+    place.replaceChildren(message);
+    setTimeout(close, action ? UNDO_TIME : 3500);
+    return close;
   }
+  const UNDO_TIME = 7000;
   const SAY = { network: 'Ingen forbindelse. Prøv igen om lidt.', refused: 'Det blev ikke gemt. Prøv igen.', missing: 'Den er lige blevet fjernet fra listen.', exists: 'Den er lige blevet tilføjet af en anden.' };
 
-  /* ---- the list, kept up to date ---- */
-  async function refresh() {
-    if (s.busy) return;
-    try { const f = await s.store.load(); if (s.busy) return; const same = !s.offline && JSON.stringify(f) === JSON.stringify(s.family); s.family = f; s.offline = false; if (!same) draw(); }
-    catch (e) { if (!s.family) throw e; if (!s.offline) { s.offline = true; draw(); } }
-  }
-  /* Shows a change at once, saves it, and always ends with what is really stored. */
+  /* ---- changing the list (sync.js keeps it in step) ---- */
   async function change(apply, save) {
-    apply(); draw(); s.busy++; let failed = null;
-    try { await save(); } catch (e) { failed = e.kind || 'network'; }
-    s.busy--;
-    if (failed) toast(SAY[failed]);
-    await refresh().catch(() => {});
+    const failed = await s.sync.change(apply, save);
+    if (failed) toast(SAY[failed] || SAY.network);
     return failed;
   }
-  const swap = (id, f) => { s.family.titles = s.family.titles.map(t => (t.id === id ? f(t) : t)); };
-  function vote(t, tapped) {
-    const v = L.nextVote((t.votes || {})[s.me] || 0, tapped);
-    return change(() => swap(t.id, x => L.withVote(x, s.me, v)), () => s.store.vote(t.id, s.me, v));
+  const withTitles = f => family => Object.assign({}, family, { titles: f(family.titles) });
+  const adding = t => withTitles(titles => (titles.some(x => x.id === t.id) ? titles : [...titles, t]));
+  const answering = (id, v) => withTitles(titles => titles.map(t => (t.id === id ? L.withVote(t, s.me, v) : t)));
+  const removing = id => withTitles(titles => titles.filter(t => t.id !== id));
+
+  const answer = (id, v) => change(answering(id, v), () => s.store.vote(id, s.me, v));
+  const vote = (t, tapped) => answer(t.id, L.nextVote((t.votes || {})[s.me] || 0, tapped));
+
+  /* Only whoever put it on the list can take it off, for everybody. It leaves the screen at once but is not removed
+     until "Fortryd" has run out, so undoing it can't lose what anybody has answered. If the app is closed first, it is removed next time. */
+  function remove(t) {
+    finishRemoving();
+    const close = toast(t.title + ' er fjernet for alle.', 'Fortryd', () => { clearTimeout(s.leaving.timer); s.leaving = null; memory.set('leaving', ''); draw(); });
+    memory.set('leaving', s.code + ':' + t.id);
+    s.leaving = { id: t.id, close, timer: setTimeout(finishRemoving, UNDO_TIME) };
+    draw();
   }
-  /* Only whoever put it on the list can take it off, for everybody. Everybody else can hide it, for themselves. */
-  async function remove(t) {
-    const failed = await change(() => { s.family.titles = s.family.titles.filter(x => x.id !== t.id); }, () => s.store.remove(t.id));
-    if (!failed) toast(t.title + ' er fjernet for alle.', 'Fortryd', () => change(() => s.family.titles.push(t), () => s.store.add(Object.assign({}, t, { votes: Object.assign({}, t.votes, { [t.by]: L.LIKE }) }))));
+  function finishRemoving() {
+    if (!s.leaving) return;
+    const { id, close, timer } = s.leaving;
+    clearTimeout(timer);
+    close();
+    s.leaving = null;
+    takeOff(id);
   }
+  async function takeOff(id) {
+    await change(removing(id), () => s.store.remove(id));
+    memory.set('leaving', '');
+  }
+  function finishFromLastTime() {
+    const [code, id] = memory.get('leaving').split(':');
+    if (code === s.code && s.family.titles.some(t => t.id === id && t.by === s.me)) takeOff(id);
+  }
+  /* Everybody else can hide it, for themselves. */
   const hidden = () => remembered('hidden');
   const setHidden = ids => { memory.set('hidden', JSON.stringify(ids)); s.hidden = ids; draw(); };
   const show = id => setHidden(s.hidden.filter(x => x !== id));
@@ -100,21 +119,34 @@
   }
   const credit = () => h('p', { className: 'credit' }, !isDemo && h('img', { alt: '', onerror: e => e.target.remove(), src: 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB.');
 
+  /* What this person has on the list: not what they have hidden or are just taking off. */
+  const visible = () => s.family.titles.filter(t => (t.by === s.me || !s.hidden.includes(t.id)) && !(s.leaving && s.leaving.id === t.id));
+
+  function filterBar() {
+    const pick = (v, text) => h('button', { id: 'seg-' + v, 'aria-pressed': String(s.type === v), onclick: () => { s.type = v; draw(); } }, text);
+    const option = (v, text) => h('option', { value: v, selected: s.sort === v }, text);
+    return h('div', { className: 'bar' },
+      h('div', { className: 'seg', role: 'group', 'aria-label': 'Vis' }, pick('', 'Alle'), pick('movie', 'Film'), pick('tv', 'Serier')),
+      h('select', { id: 'sort', 'aria-label': 'Rækkefølge', onchange: e => { s.sort = e.target.value; draw(); } }, option('new', 'Nyeste'), option('best', 'Mest anbefalet')));
+  }
+  function emptyNote(titles) {
+    const filtered = s.type === 'tv' ? 'Ingen serier endnu' : 'Ingen film endnu';
+    const nothingLeft = s.family.titles.some(t => s.hidden.includes(t.id)) ? 'Du har skjult det hele' : 'Listen er tom';
+    return h('div', { className: 'empty' }, h('h2', {}, titles.length ? filtered : nothingLeft), h('p', {}, 'Hvad har du set, som resten af familien også skal se?'));
+  }
+
   function draw() {
-    if (!s.family) return;
+    s.family = s.sync && s.sync.family;
+    if (!s.family || !s.entered) return;
     if (!s.family.members[s.me]) return whoAreYou();
-    const seen = s.family.titles.filter(t => t.by === s.me || !s.hidden.includes(t.id)), list = L.arrange(seen, s.type, s.sort), focus = document.activeElement && document.activeElement.id;
-    const seg = (v, text) => h('button', { id: 'seg-' + v, 'aria-pressed': String(s.type === v), onclick: () => { s.type = v; draw(); } }, text);
+    const titles = visible(), list = L.arrange(titles, s.type, s.sort), focus = document.activeElement && document.activeElement.id;
     $app.replaceChildren(
       h('header', { className: 'top' }, h('div', { className: 'wrap' }, h('h1', {}, 'Den skal ses'), h('button', { className: 'me', id: 'me', 'aria-label': 'Du er ' + s.family.members[s.me].name + '. Åbn familien', onclick: familySheet }, s.family.members[s.me].name))),
       h('main', { className: 'wrap' },
-        s.offline && h('p', { className: 'note' }, 'Ingen forbindelse. Du ser listen, som den var sidst.'),
+        s.sync.offline && h('p', { className: 'note' }, 'Ingen forbindelse. Du ser listen, som den var sidst.'),
         newsNote(),
-        s.family.titles.length > 0 && h('div', { className: 'bar' },
-          h('div', { className: 'seg', role: 'group', 'aria-label': 'Vis' }, seg('', 'Alle'), seg('movie', 'Film'), seg('tv', 'Serier')),
-          h('select', { id: 'sort', 'aria-label': 'Rækkefølge', onchange: e => { s.sort = e.target.value; draw(); } }, h('option', { value: 'new', selected: s.sort === 'new' }, 'Nyeste'), h('option', { value: 'best', selected: s.sort === 'best' }, 'Mest anbefalet'))),
-        list.length ? h('ul', { className: 'list' }, list.map(card))
-          : h('div', { className: 'empty' }, h('h2', {}, seen.length ? (s.type === 'tv' ? 'Ingen serier endnu' : 'Ingen film endnu') : s.family.titles.length ? 'Du har skjult det hele' : 'Listen er tom'), h('p', {}, 'Hvad har du set, som resten af familien også skal se?')),
+        titles.length > 0 && filterBar(),
+        list.length ? h('ul', { className: 'list' }, list.map(card)) : emptyNote(titles),
         credit()),
       h('button', { className: 'main add', id: 'add', onclick: addSheet }, 'Anbefal noget'));
     s.strips = Object.fromEntries(s.family.titles.map(t => [t.id, L.interest(t, s.family.members, s.me)]));
@@ -150,9 +182,9 @@
         b.disabled = true;
         if (back) { d.close(); return show(t.id); }
         const full = Object.assign({}, await catalog.complete(t), { by: s.me, at: Date.now(), votes: { [s.me]: L.LIKE } });
-        let failed = await change(() => { if (!on()) s.family.titles.push(full); }, () => s.store.add(full));
-        /* Somebody else got there first: then this counts as a like on theirs. */
-        if (failed === 'exists') failed = await change(() => {}, () => s.store.vote(t.id, s.me, L.LIKE));
+        let failed = await change(adding(full), () => s.store.add(full));
+        /* Somebody else got there first: then this counts as recommending theirs. */
+        if (failed === 'exists') failed = await answer(t.id, L.LIKE);
         if (failed) { b.disabled = false; return; }
         d.close(); s.type = ''; s.sort = 'new'; draw(); scrollTo(0, 0); toast(t.title + ' er på listen.');
       } }, back ? 'Vis igen' : on() ? 'På listen' : 'Tilføj');
@@ -188,8 +220,9 @@
         const known = Object.keys(m).find(id => m[id].name.toLowerCase() === n.toLowerCase());
         if (known) { become(known); return done(); }
         const id = L.newPerson(); e.submitter && (e.submitter.disabled = true);
-        try { await s.store.setMember(id, n); s.family.members[id] = { name: n }; become(id); done(); }
-        catch (x) { toast(SAY[x.kind] || SAY.network); e.submitter && (e.submitter.disabled = false); }
+        const failed = await change(family => Object.assign({}, family, { members: Object.assign({}, family.members, { [id]: { name: n } }) }), () => s.store.setMember(id, n));
+        if (failed) { e.submitter && (e.submitter.disabled = false); return; }
+        become(id); done();
       } }, h('label', { htmlFor: 'name' }, Object.keys(m).length ? 'Står du der ikke? Skriv dit navn' : 'Hvad hedder du?'), name, h('button', { className: 'main' }, 'Det er mig')));
   }
   const page = (...x) => $app.replaceChildren(h('main', { className: 'welcome' }, h('h1', {}, 'Den skal ses'), ...x));
@@ -204,12 +237,16 @@
   }
   async function enter(code) {
     s.code = code; s.store = isDemo ? window.Store.demo(window.Demo.family) : window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base);
-    s.family = null; s.strips = null; s.offline = false; s.hidden = hidden(); s.told = remembered('told');
-    await refresh();
+    s.family = null; s.strips = null; s.leaving = null; s.entered = false; s.hidden = hidden(); s.told = remembered('told');
+    const sync = window.Sync.start(s.store, () => { if (s.sync === sync) draw(); });
+    s.sync = sync;
+    await sync.refresh();
+    s.entered = true;
     if (isDemo) { s.me = window.Demo.me; return draw(); }
     /* The code stays in the address, so a shortcut on the home screen opens the same family. */
     memory.set('code', code); history.replaceState(null, '', '#familie=' + code);
     s.me = memory.get('me'); draw();
+    finishFromLastTime();
   }
   async function open() {
     if (isDemo) return enter('demo');
@@ -222,9 +259,16 @@
       page(h('p', {}, gone ? 'Linket passer ikke til nogen familie. Bed om det igen, og åbn hele linket.' : SAY.network), h('button', { className: 'main', style: 'margin-top:20px', onclick: open }, 'Prøv igen'));
     }
   }
-  const look = () => { if (!document.hidden && s.family && !isDemo) refresh(); };
+  function look() {
+    if (document.hidden) return finishRemoving();
+    if (s.family && !isDemo) s.sync.refresh();
+  }
   document.addEventListener('visibilitychange', look);
-  setInterval(look, 60000);
-  window.addEventListener('hashchange', () => { const c = L.codeFrom(location.hash); if (c && c !== s.code) open(); });
+  setInterval(() => { if (!document.hidden) look(); }, 60000);
+  window.addEventListener('hashchange', () => {
+    const code = L.codeFrom(location.hash);
+    if (isDemo !== /^#demo/.test(location.hash) && !window.DSS_DEMO) return location.reload();   // between the demo and a family
+    if (code && code !== s.code) open();
+  });
   open();
 })();

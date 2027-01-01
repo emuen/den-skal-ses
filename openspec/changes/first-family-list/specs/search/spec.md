@@ -17,7 +17,7 @@ Checked by: Unit, Browser
 - **THEN** titles with "Kærlighed" are found
 
 ### Requirement: The TMDB key stays hidden
-The key to TMDB SHALL never reach a browser, the repo or the family's list. Searches SHALL go through the relay, which only answers somebody who knows a real family's code, and only the questions the app asks. The family code SHALL NOT be in any address the app asks.
+The key to TMDB SHALL never reach a browser, the repo or the family's list. Searches SHALL go through the relay, which only answers somebody who knows a real family's code, and only the questions the app asks. The family code SHALL NOT be in any address the app asks, except the database's own.
 Checked by: Relay, Browser
 
 #### Scenario: A stranger tries the relay

@@ -74,12 +74,30 @@ const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', origi
   const votes = () => Object.values([...db.docs].find(([n]) => n.endsWith('/tv_7'))[1].votes.mapValue.fields).map(v => v.integerValue).sort();
   a.deepEqual(votes(), ['-1', '1']); a.equal(await mor.locator('#no-tv_7').getAttribute('aria-pressed'), 'true');
 
-  // Remove and undo keeps everybody's votes
-  await button(mor, 'Fjern Druk for alle').click(); await button(mor, 'Fortryd').click(); await mor.reload(); await druk(mor).getByText('Du anbefaler den. Ikke noget for Far.').waitFor();
+  // The last of two quick taps is the one stored, also when the first has to be sent again
+  db.aborts = 1; await mor.locator('#yes-tv_7').click(); await mor.locator('#no-tv_7').click();
+  await new Promise(r => setTimeout(r, 1200)); a.deepEqual(votes(), ['-1', '1']); a.equal(await mor.locator('#no-tv_7').getAttribute('aria-pressed'), 'true');
 
-  // No connection: the vote is taken back and it says so
-  db.down = true; await mor.locator('#yes-tv_7').click(); await mor.getByText('Ingen forbindelse. Du ser listen').waitFor(); db.down = false;
+  // "Fjern" and "Fortryd" lose nothing, not even what somebody answers in between
+  await button(mor, 'Fjern Druk for alle').click(); await druk(mor).waitFor({ state: 'detached' });
+  await far.locator('#want-movie_580175').click(); await druk(far).getByText('Du vil se den!').waitFor(); await new Promise(r => setTimeout(r, 200));
+  await button(mor, 'Fortryd').click(); await druk(mor).waitFor(); await mor.reload(); await druk(mor).getByText('Far vil se den!').waitFor();
+  await far.locator('#no-movie_580175').click(); await new Promise(r => setTimeout(r, 200)); await mor.reload(); await druk(mor).getByText('Du anbefaler den. Ikke noget for Far.').waitFor();
+
+  // No connection: the answer is taken back on the screen, and it says so
+  const pressed = id => mor.locator(id).getAttribute('aria-pressed');
+  db.down = true; await mor.locator('#yes-tv_7').click(); await mor.getByText('Ingen forbindelse. Du ser listen').waitFor();
+  a.deepEqual([await pressed('#yes-tv_7'), await pressed('#no-tv_7')], ['false', 'true']); db.down = false;
   await mor.reload(); await druk(mor).getByText('Du anbefaler den. Ikke noget for Far.').waitFor();
+
+  // The demo on the same phone leaves the real list alone, and the family's link leads out of it
+  await mor.goto(SITE + '?d#demo'); await button(mor, 'Skjul Druk for mig').click(); await druk(mor).waitFor({ state: 'detached' });
+  await button(mor, 'Du er Far. Åbn familien').click(); await button(mor, 'Ida').click(); await button(mor, 'Du er Ida. Åbn familien').waitFor();
+  await mor.evaluate(hash => { location.hash = hash; }, link.slice(link.indexOf('#'))); await button(mor, 'Du er Mor. Åbn familien').waitFor(); await druk(mor).waitFor();
+
+  // Closing the app right after "Fjern" still removes it, the next time it opens
+  await button(mor, 'Fjern Druk for alle').click(); await mor.reload();
+  await eventually(async () => [...db.docs.keys()].some(n => n.endsWith('/movie_580175')), false); await mor.reload(); await mor.locator('#tv_7').waitFor(); a.equal(await druk(mor).count(), 0);
   await mor.goto(SITE + '?x#familie=' + 'A'.repeat(22)); await mor.getByText('Linket passer ikke').waitFor();
 
   // The demo, also on a small phone

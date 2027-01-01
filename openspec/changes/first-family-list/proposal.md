@@ -19,3 +19,4 @@ The family wants one place to recommend films and series to each other.
 - The verdict in words and colour: red with names when everybody who has seen it recommends it, green "Delte meninger" when somebody disagrees. One recommendation is full strength, because usually only one has seen it. The app never says to skip a title: somebody close recommended it.
 - A new look with its own design system in design/system/: printed cinema posters, slab type, flat ink on paper.
 - The link to JustWatch says what it answers: "Hvor kan den ses?".
+- After the review: fetching and saving moved into sync.js, so quick taps, lost connections and undoing can't lose or misplace an answer, and the demo no longer touches the real list on the same phone.

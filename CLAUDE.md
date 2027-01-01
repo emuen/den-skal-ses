@@ -37,6 +37,7 @@ Only what is special here; the general rules are in `harness/guide/everyday.md`.
 |---|---|
 | `logic.js` | votes, order, names, links; no screen, no network |
 | `store.js` | saving and loading |
+| `sync.js` | keeps the screen in step with what is stored |
 | `catalog.js` | search, through the relay |
 | `relay/worker.js` | asks TMDB with the key, only for a real family |
 | `app.js`, `style.css` | what the family sees |
