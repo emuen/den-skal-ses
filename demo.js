@@ -29,7 +29,7 @@
     movie_5: film(104, ['Familie', 'Komedie'], 'Paul King', ['Ben Whishaw = Paddington', 'Hugh Grant = Phoenix Buchanan', 'Sally Hawkins = Mary Brown']),
     tv_6: series(['Drama'], 'Adam Price', ['Sidse Babett Knudsen = Birgitte Nyborg', 'Birgitte Hjort Sørensen = Katrine Fønsmark', 'Pilou Asbæk = Kasper Juul'], { number_of_seasons: 3, number_of_episodes: 30, status: 'Ended' }),
     movie_7: film(155, ['Science fiction', 'Eventyr'], 'Denis Villeneuve', ['Timothée Chalamet = Paul Atreides', 'Rebecca Ferguson = Lady Jessica', 'Zendaya = Chani']),
-    movie_8: film(97, ['Animation', 'Familie', 'Komedie'], 'Sergio Pablos', ['Jason Schwartzman = Jesper', 'J.K. Simmons = Klaus', 'Rashida Jones = Alva'], { 'watch/providers': on('Netflix'), videos: { results: [{ site: 'YouTube', type: 'Trailer', key: 'taE3PwurhYM', iso_639_1: 'en', official: true }] } }),
+    movie_8: film(97, ['Animation', 'Familie', 'Komedie'], 'Sergio Pablos', ['Jason Schwartzman = Jesper', 'J.K. Simmons = Klaus', 'Rashida Jones = Alva'], { 'watch/providers': on('Netflix'), videos: { results: [{ site: 'YouTube', type: 'Trailer', key: '9fbxlDx0uww', iso_639_1: 'en', official: true }] } }),
     tv_9: series(['Krimi', 'Komedie'], 'Steve Martin', ['Steve Martin = Charles', 'Martin Short = Oliver', 'Selena Gomez = Mabel'], { 'watch/providers': on('Disney Plus') })
   };
   window.Demo = { catalog: all, about, me: 'pfar', family: {

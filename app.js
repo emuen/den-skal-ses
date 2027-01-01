@@ -212,7 +212,7 @@
   function titleFacts(t, more) {
     const m = more || {}, overview = t.overview || m.overview, stage = h('div', { className: 'stage' });
     const picture = m.picture && h('img', { alt: '', src: C.picture(m.picture), onerror: e => e.target.remove() });
-    const play = m.trailer && h('button', { className: 'main', onclick: () => stage.replaceChildren(player(t, m.trailer)) }, 'Se traileren');
+    const play = m.trailer && h('button', { className: 'main', onclick: () => stage.replaceChildren(player(t, m.trailer), h('p', { className: 'source' }, outside('https://www.youtube.com/watch?v=' + m.trailer, 'Vil den ikke spille? Se den på YouTube'))) }, 'Se traileren');
     stage.append(...[picture, play].filter(Boolean));
     return h('div', { className: 'stack' }, stage.childNodes.length > 0 && stage,
       h('p', { className: 'facts' }, [kind(t), m.length, (m.genres || []).join(', ')].filter(Boolean).join(' · ')),

@@ -93,6 +93,7 @@ dialog.going::backdrop { opacity: 0; }
 
 .stage { display: grid; gap: 14px; }
 .stage img, .stage iframe { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 0; background: var(--ink); }
+.stage .source { margin-top: -10px; }
 .about-title .facts { margin-bottom: 0; }
 .about-title section { margin-top: 12px; }
 dl, .cast { margin-top: 6px; display: grid; gap: 6px; }

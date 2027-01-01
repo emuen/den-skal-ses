@@ -57,7 +57,7 @@ let aboutIsDown = false;
   await gone(); await openIt(); await shot(mor, 'title');
   for (const text of ['Film · 2020 · 1 t. 57 min. · Drama', 'English description.', 'Viaplay', 'Thomas Vinterberg', 'som <b>Martin</b>']) await sheet.getByText(text).waitFor();
   const box = await sheet.boundingBox(); a.ok(Math.abs(box.y + box.height - 844) < 2 && box.y > 90, 'it stands on the bottom and leaves the list in sight');
-  await button(mor, 'Se traileren').click(); a.match(await sheet.locator('iframe').getAttribute('src'), /youtube-nocookie\.com\/embed\/abcdefghijk/); a.equal(await sheet.locator('iframe').evaluate(e => e.referrerPolicy), 'strict-origin-when-cross-origin');
+  await button(mor, 'Se traileren').click(); a.match(await sheet.locator('iframe').getAttribute('src'), /youtube-nocookie\.com\/embed\/abcdefghijk/); a.equal(await sheet.locator('iframe').evaluate(e => e.referrerPolicy), 'strict-origin-when-cross-origin'); a.match(await sheet.getByText('Se den på YouTube').getAttribute('href'), /watch\?v=abcdefghijk$/);
   await button(mor, 'Luk').click(); await gone();
   await openIt(); await mor.keyboard.press('Escape'); await gone();
   await openIt(); await mor.mouse.click(195, 30); await gone();
