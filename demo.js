@@ -34,6 +34,6 @@
   };
   window.Demo = { catalog: all, about, me: 'pfar', family: {
     members: { pmor: { name: 'Mor' }, pfar: { name: 'Far' }, pida: { name: 'Ida' }, poscar: { name: 'Oscar' } },
-    titles: [put(8, 'pfar', 5, { pida: 2, poscar: 2 }), put(0, 'pmor', 4, { pmor: 14, pida: 12, poscar: 2 }), put(1, 'poscar', 3), put(2, 'pida', 2, { pida: 15, pmor: 15, pfar: 14, poscar: 15 }), put(3, 'pmor', 1, { pida: 2 })]
+    titles: [put(8, 'pfar', 5, { pida: 2, poscar: 2 }), put(0, 'pmor', 4, { pida: 12, poscar: 2 }), put(1, 'poscar', 3), put(2, 'pida', 2, { pmor: 15, pfar: 14, poscar: 15 }), put(3, 'pmor', 1, { pida: 2 })]
   } };
 })();

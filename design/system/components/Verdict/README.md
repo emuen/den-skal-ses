@@ -1,10 +1,8 @@
 # Verdict
 
-The top of a card, and the first thing you read: what the family thinks.
+The coloured top of a card, and the first thing you read.
 
-- **Recommended:** orange, with "Far anbefaler den" in big letters. Two who added it at the same moment are both named.
-- Under it a row of hats: one for each person who recommends it or has given hats, with their number in it and their name below. Whoever recommends it comes first, then you, then the others by name. No average.
-- A recommendation without a number is complete: the same orange, and a hat without a number.
-- **Delte meninger:** somebody else has seen it and gives one or two hats. The heading stands on felt, and below it the field is split in two: orange with who recommends it and everybody from three hats up, felt with "Ikke lige for alle" and white hats for the rest.
-- Whoever recommends it always stands on the orange side.
-- There is no third state and no weaker version. Whether others have answered, or want to see it, never changes the verdict.
+- **Red**: who recommends it ("Far anbefaler den"). Two who added it at the same moment are both named.
+- **Green**, "Delte meninger": somebody who has seen it gives one or two hats. Who recommends it stands on a second line.
+- Under it, everybody who has seen it, each with their own hats, you first. No average, and nothing at all when nobody has given any.
+- There is no third colour and no weaker version. Whether others have answered, or want to see it, never changes the verdict.

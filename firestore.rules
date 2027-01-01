@@ -16,7 +16,7 @@ service cloud.firestore {
 
       match /titles/{id} {
         function okVotes(v) { return v is map && v.size() <= 40 && v.values().hasOnly([1, 2, 11, 12, 13, 14, 15, -1]); }
-        // 1 recommends, 2 wants to see it, 11 to 15 has seen it and gives 1 to 5 hats, -1 "Ikke god" from before that
+        // 1 recommends, 2 wants to see it, 11 to 15 has seen it and gives 1 to 5 stars, -1 "Ikke god" from before the stars
         allow get, list: if true;
         allow create: if exists(/databases/$(database)/documents/families/$(code))
           && id.matches('^(movie|tv)_[0-9]+$')
@@ -26,13 +26,12 @@ service cloud.firestore {
           && request.resource.data.by is string
           && okVotes(request.resource.data.votes)
           && request.resource.data.votes.get(request.resource.data.by, 0) == 1;
-        // One update = one person's answer. Never the recommendation itself, and never several at once. Whoever put it on
-        // the list recommends it, with or without hats, and can't say anything less.
+        // One update = one person's answer. Never the recommendation itself, never several at once, and never the
+        // answer of whoever put it on the list: they stand by it.
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
           && okVotes(request.resource.data.votes)
           && request.resource.data.votes.diff(resource.data.votes).affectedKeys().size() <= 1
-          && (!request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasAny([resource.data.by])
-            || request.resource.data.votes.get(resource.data.by, 0) in [1, 11, 12, 13, 14, 15]);
+          && !request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasAny([resource.data.by]);
         allow delete: if true;
       }
     }

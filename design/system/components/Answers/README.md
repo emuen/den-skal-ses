@@ -1,9 +1,9 @@
 # Answers
 
-What you can say about a title, straight on the card. Recommending says "see this"; the hats say how good it is.
+What you can say about a title somebody else has recommended. Whoever recommended it has none: they have already said it.
 
-- **Seen it:** "Set den?" and five large hats in outline. They fill up to the one you tap, and the line says "Du gav 4 hatte". Tapping the same hat again takes it back.
-- **You recommend it:** the same hats, with "Hvor god?" and without "Vil se den". It is a question, never a demand: a recommendation without hats is complete.
-- **Not seen it:** **Vil se den**, a button across the card. When it is yours it is filled with felt and says "Du vil se den". It is gone once you have given hats.
+- **Seen it:** "Set den?" and five hats. They fill with ink up to the one you tap, and the line says "Du gav". Somebody who added the title at the same moment as somebody else recommends it too, and is asked to "Giv hatte". Tapping the same hat again takes it back.
+- **Not seen it:** **Vil se den**, an ordinary button across the card, filled with wood when it is yours. It is gone once you have given hats.
 - One answer per person: hats take the place of "Vil se den".
-- Each hat has at least 44 x 54 px to tap, also on the smallest phones.
+- The hat is one soft felt hat, a nod to the old Danish film programme Bogart, and the same for everybody. It has one colour, with the band left open when it is filled.
+- Hats are drawn, never typed as a character. Each has at least 44 x 48 px to tap. On the smallest phones they stand under the words.

@@ -24,10 +24,8 @@ if (!HOST) {
   a.equal(await raw('PATCH', t2, bare({ votes: {} })), 403, 'wiping two votes at once');
   a.equal(await raw('PATCH', t2, bare({ title: 'Other', votes: { pfar: 1, pmor: 1 } })), 403, 'rewriting a recommendation');
   for (const no of [5, 10, 16]) a.equal(await kind(mor.vote('movie_2', 'pmor', no)), 'refused', 'a vote that is no vote');
-  for (const yes of [11, 12, 13, 14, 15, 2, -1, 1]) a.equal(await kind(mor.vote('movie_2', 'pmor', yes)), 'ok', 'an answer, also from a phone with the version before the hats');
-  a.equal(await kind(mor.vote('movie_2', 'pfar', 0)), 'refused', 'taking back your own recommendation');
-  for (const no of [2, -1]) a.equal(await kind(mor.vote('movie_2', 'pfar', no)), 'refused', 'saying less about your own title');
-  for (const yes of [14, 15, 1]) a.equal(await kind(mor.vote('movie_2', 'pfar', yes)), 'ok', 'giving your own recommendation hats, or taking them back');
+  for (const yes of [11, 12, 13, 14, 15, 2, -1, 1]) a.equal(await kind(mor.vote('movie_2', 'pmor', yes)), 'ok', 'an answer, also from a phone with the version before the stars');
+  a.equal(await kind(mor.vote('movie_2', 'pfar', 0)), 'refused', 'taking back your own recommendation'); a.equal(await kind(mor.vote('movie_2', 'pfar', 11)), 'refused', 'or giving it stars');
   a.equal(await kind(mor.add(Object.assign(title('movie_8', 'pmor'), { votes: { pfar: 1 } }))), 'refused', 'a title nobody stands by');
   a.equal(await kind(mor.add(title('junk', 'pmor'))), 'refused'); a.equal(await kind(mor.add(Object.assign(title('movie_9', 'pmor'), { extra: 'x' }))), 'refused');
   a.equal(await kind(firestore('demo-dss', L.newCode(), base).add(title('movie_1', 'pmor'))), 'refused', 'a title without a family');
