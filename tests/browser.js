@@ -95,9 +95,28 @@ const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', origi
   await button(mor, 'Du er Far. Åbn familien').click(); await button(mor, 'Ida').click(); await button(mor, 'Du er Ida. Åbn familien').waitFor();
   await mor.evaluate(hash => { location.hash = hash; }, link.slice(link.indexOf('#'))); await button(mor, 'Du er Mor. Åbn familien').waitFor(); await druk(mor).waitFor();
 
+  // An answer waiting to be saved stays with whoever gave it, also when somebody else takes the phone
+  const answers = id => Object.fromEntries(Object.entries([...db.docs].find(([n]) => n.endsWith('/' + id))[1].votes.mapValue.fields).map(([p, v]) => [p, v.integerValue]));
+  const before = answers('tv_7'), morId = await mor.evaluate(() => Object.entries(localStorage).find(([k]) => k.endsWith(':/me') || k.endsWith('/me'))[1]);
+  db.delay = 250; await mor.locator('#want-tv_7').click(); await mor.locator('#yes-tv_7').click();
+  await button(mor, 'Du er Mor. Åbn familien').click(); await button(mor, 'Far').click(); await new Promise(r => setTimeout(r, 1500)); db.delay = 0;
+  a.deepEqual(answers('tv_7'), Object.assign({}, before, { [morId]: '1' }));
+  await button(mor, 'Du er Far. Åbn familien').click(); await button(mor, 'Mor').click();
+
   // Closing the app right after "Fjern" still removes it, the next time it opens
-  await button(mor, 'Fjern Druk for alle').click(); await mor.reload();
-  await eventually(async () => [...db.docs.keys()].some(n => n.endsWith('/movie_580175')), false); await mor.reload(); await mor.locator('#tv_7').waitFor(); a.equal(await druk(mor).count(), 0);
+  const stored = id => [...db.docs.keys()].some(n => n.endsWith('/' + id)), addDruk = async p => { await button(p, 'Anbefal noget').click(); await p.getByLabel('Søg efter').fill('druk'); await button(p, 'Tilføj Druk').click(); await druk(p).waitFor(); await eventually(async () => stored('movie_580175'), true); };
+  await button(mor, 'Fjern Druk for alle').click(); await mor.reload(); await eventually(async () => stored('movie_580175'), false); await mor.reload(); await mor.locator('#tv_7').waitFor(); a.equal(await druk(mor).count(), 0);
+
+  // A removal that got through without our hearing of it doesn't take the title again when it is put back
+  const note = () => mor.evaluate(() => Object.entries(localStorage).find(([k]) => k.endsWith('/leaving'))[1]);
+  const plant = id => mor.evaluate(x => { const k = Object.keys(localStorage).find(y => y.endsWith('/leaving')); localStorage.setItem(k, JSON.stringify([x])); }, code + ':' + id);
+  await plant('movie_580175'); await mor.reload(); await mor.locator('#tv_7').waitFor(); await eventually(note, '[]');
+  await plant('movie_580175'); await addDruk(mor); await mor.reload(); await druk(mor).waitFor(); await new Promise(r => setTimeout(r, 300)); a.ok(stored('movie_580175'));
+
+  // Two removals right after each other are both done, also when the app is closed in between
+  await button(mor, 'Anbefal noget').click(); await mor.getByLabel('Søg efter').fill('kærl'); await button(mor, 'Tilføj Kærlighed for voksne').click(); await eventually(async () => stored('movie_9'), true);
+  db.delay = 200; await button(mor, 'Fjern Druk for alle').click(); await button(mor, 'Fjern Kærlighed for voksne for alle').click(); await new Promise(r => setTimeout(r, 900)); db.delay = 0;
+  a.equal(await note(), JSON.stringify([code + ':movie_9'])); await mor.reload(); await eventually(async () => stored('movie_580175') || stored('movie_9'), false); await eventually(note, '[]');
   await mor.goto(SITE + '?x#familie=' + 'A'.repeat(22)); await mor.getByText('Linket passer ikke').waitFor();
 
   // The demo, also on a small phone

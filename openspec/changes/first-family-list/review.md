@@ -3,6 +3,9 @@
 Reviewed: 2027-01-01 · 36 files · Not ready: solid and well protected in normal use, but answers can be lost when the network fails, on quick taps and on undo, and the demo changes the real list
 Commit: 88b2f2785f5e3435e850b60e4c93a937147bbb64
 
+Reviewed: 2027-01-01 · 12 files · Not ready: the seven fixes work, but they bring three new bugs, two of which can lose somebody's answers
+Commit: a286c27c64f9a2f59d530659f3567e1d5fe52c80
+
 ## Findings
 
 ### 1. "Fortryd" after "Fjern" can lose other people's answers
@@ -54,3 +57,21 @@ Commit: 88b2f2785f5e3435e850b60e4c93a937147bbb64
 - Suggestion: One step per line in `refresh`, `change` and `remove` when they are fixed for the findings above, and move the empty-list text and the filter bar out of `draw` into small functions.
 - Size: small
 - Outcome: open
+
+### 9. An answer waiting to be saved goes to the wrong person if the name is changed
+- Severity: bug
+- Where: app.js, `answer` and `answering` (`s.me` and `s.store` are read when the save is sent, not when you tap)
+- What: Saves now wait in line, and each one looks up who you are only when its turn comes. Tried on a slow connection: Mor answered two films and then chose "Ida" under "Hvem er du?". Her second answer, "Ikke god", was stored as Ida's and replaced Ida's own "Anbefaler", and Mor's was never stored. This breaks the project's most important rule, and is new with the fix of finding 4. Settle the person and the store at the tap, before the save is put in line, and test a change of name with a save waiting.
+- Outcome: fixed: who tapped and which list it is for are settled at the tap, in one place for every save. Tested with a slow connection and a change of person
+
+### 10. An old note about "Fjern" can remove a title that was added again
+- Severity: bug
+- Where: app.js, `finishFromLastTime`
+- What: The phone notes which title is being taken off, and clears the note when the database has replied. If the app is closed after the title is removed but before the reply, the note stays, and opening the app doesn't clear it when the title is no longer there. Tried: the same person added the film again later, two others answered, and the next time her app opened, the film and all the answers were removed without anybody asking. Leaving the app is exactly what sends the removal, so this can happen on a phone. Clear the note on opening when it is for this family and the title is not on the list, and test it.
+- Outcome: fixed: the note is dropped when the title is not on the list, and when it is added again. Tested both ways
+
+### 11. The note about "Fjern" is cleared too early
+- Severity: bug
+- Where: app.js, `takeOff`
+- What: When a removal is done, the note is cleared even if it is by then about another title. Tried: "Fjern" on two titles in a row, then loading the page again before "Fortryd" ran out on the second. The second was never removed and came back on the list, though the app had said it was removed for everybody. The spec "Taking off and hiding" promises it is removed at the latest when the app opens again. The note is also cleared when the removal failed (read in the code, not tried): if the connection drops as the app is left, the title comes back and the message about it has gone before anybody sees it. Clear the note only when it is still about that title and the removal was saved, or the person has been shown that it failed. Test two removals in a row.
+- Outcome: fixed: one note for each title, each dropped only by its own removal. Tested with two in a row and a reload
