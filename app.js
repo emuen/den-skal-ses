@@ -11,7 +11,7 @@
     set: (k, v) => { try { localStorage.setItem(spot + k, v); } catch (e) { /* private browsing: asked again next time */ } }
   };
   const remembered = k => { try { return JSON.parse(memory.get(k)) || []; } catch (e) { return []; } };
-  const s = { store: null, sync: null, code: '', me: '', family: null, type: '', sort: 'new', open: new Set(), hidden: [], told: [], strips: null, leaving: null };
+  const s = { store: null, sync: null, code: '', me: '', family: null, type: '', sort: 'new', hidden: [], told: [], strips: null, leaving: null };
 
   /* Builds elements; text is always text, never markup, whatever a title or a name contains. */
   function h(tag, props, ...kids) {
@@ -30,7 +30,7 @@
     const close = () => message.remove();
     const message = h('div', {}, text, action && h('button', { onclick: () => { close(); run(); } }, action));
     /* A dialog covers everything else, so the message has to be inside it. */
-    (document.querySelector('dialog[open]') || document.body).append(place);
+    (document.querySelector('dialog[open]:not(.going)') || document.body).append(place);
     place.replaceChildren(message);
     setTimeout(close, action ? UNDO_TIME : 3500);
     return close;
@@ -93,19 +93,46 @@
     img.addEventListener('error', () => { const b = blank(); posters.set(key, b); img.replaceWith(b); });
     posters.set(key, img); return img;
   }
+  /* A star is drawn, not typed, so it looks the same on every phone. */
+  function star(filled) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'star' + (filled ? ' filled' : '')); svg.setAttribute('aria-hidden', 'true');
+    shape.setAttribute('d', 'M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.9l-6.6 3.9 1.8-7.3L1.5 9.6 9 9z'); svg.append(shape);
+    return svg;
+  }
+  const FIVE = [1, 2, 3, 4, 5];
+  function rating(r) {
+    return h('li', {}, r.name + ' ', h('span', { className: 'stars', role: 'img', 'aria-label': r.stars + ' af 5 stjerner' }, FIVE.map(n => star(n <= r.stars))));
+  }
+  /* Seen it: one to five stars. Not seen it: "Vil se den", which is no longer offered to somebody who has: they have given
+     stars, or recommend it too because they added it at the same moment as somebody else. */
+  function answers(t, mine) {
+    const given = L.starsOf(mine), seen = given > 0 || mine === L.RECOMMENDS;
+    const give = n => h('button', {
+      id: 'star' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' stjerne' : ' stjerner'), 'aria-pressed': String(n === given),
+      onclick: () => vote(t, L.starred(n))
+    }, star(n <= given));
+    const want = () => h('button', {
+      className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT)
+    }, 'Vil se den');
+    return h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title },
+      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : seen ? 'Giv stjerner' : 'Set den?'), h('div', { className: 'give' }, FIVE.map(give))),
+      !seen && want());
+  }
   function card(t) {
-    const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me), open = s.open.has(t.id);
+    const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me);
     const fresh = s.strips && want && s.strips[t.id] !== want;   // stuck on once, not at every redraw
-    const button = (value, cls, text) => h('button', { className: 'answer ' + cls, 'aria-pressed': String(mine === value), id: cls + '-' + t.id, onclick: () => vote(t, value) }, text);
     return h('li', { className: 'card', id: t.id },
-      h('div', { className: 'verdict' + (v.split ? ' split' : '') }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail)),
+      h('div', { className: 'verdict' + (v.split ? ' split' : '') }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail),
+        v.ratings.length > 0 && h('ul', { className: 'ratings' }, v.ratings.map(rating))),
       h('div', { className: 'film' }, poster(t, 'w185'),
         h('div', {},
           h('h2', {}, t.title),
           h('p', { className: 'facts' }, kind(t)),
-          t.overview && h('button', { className: 'about', id: 'about-' + t.id, 'aria-expanded': String(open), onclick: () => { open ? s.open.delete(t.id) : s.open.add(t.id); draw(); } }, t.overview))),
+          t.overview && h('p', { className: 'about' }, t.overview),
+          h('button', { className: 'more', id: 'more-' + t.id, 'aria-label': 'Mere om ' + t.title, onclick: () => titleSheet(t) }, 'Mere om ' + (t.type === 'tv' ? 'serien' : 'filmen')))),
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
-      !own && h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title }, button(L.WANT, 'want', 'Vil se den'), button(L.LIKE, 'yes', 'Anbefaler'), button(L.DISLIKE, 'no', 'Ikke god')),
+      !own && answers(t, mine),
       h('div', { className: 'foot' },
         h('a', { href: L.justwatch(t), target: '_blank', rel: 'noopener', 'aria-label': 'Hvor kan den ses? ' + t.title + ' på JustWatch' }, 'Hvor kan den ses?'),
         own ? h('button', { className: 'quiet', 'aria-label': 'Fjern ' + t.title + ' for alle', onclick: () => remove(t) }, 'Fjern')
@@ -153,13 +180,95 @@
   }
 
   /* ---- dialogs ---- */
-  function sheet(title, ...content) {
-    const d = h('dialog', { 'aria-label': title }, h('div', { className: 'sheet' }, h('header', {}, h('h2', {}, title), h('button', { className: 'quiet', onclick: () => d.close() }, 'Luk')), ...content));
+  /* One sheet for everything that opens on top. It comes up from the bottom and goes the same four ways every time: the
+     cross, a pull down in the handle or the title, a tap outside it, Escape. `tall` keeps the full height from the start, for content
+     that arrives a little later, so the sheet doesn't jump. */
+  const SHEET_OUT = 220;   // milliseconds: as long as .going takes in style.css
+  const DRAG_PART = 0.3, FLICK = 0.6;   // pulled this much of its height, or this fast (px per ms), it goes
+  const STILL = 100;   // milliseconds without moving: the finger has stopped, however fast it came
+  function sheet(title, options, ...content) {
+    const close = () => {
+      if (d.classList.contains('going')) return;
+      d.classList.add('going'); d.style.transform = '';
+      setTimeout(() => d.close(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : SHEET_OUT);
+    };
+    const top = h('header', {}, h('div', { className: 'grip', 'aria-hidden': 'true' }),
+      h('button', { className: 'cross', 'aria-label': 'Luk', onclick: close }, '✕'), h('h2', {}, title));
+    const d = h('dialog', { 'aria-label': title, className: options.tall ? 'tall' : '' }, h('div', { className: 'sheet' }, top, h('div', { className: 'inside' }, ...content)));
+    d.addEventListener('cancel', e => { e.preventDefault(); close(); });
     d.addEventListener('close', () => { document.body.append(document.getElementById('toast')); d.remove(); });
-    document.body.append(d); d.showModal(); return d;
+    /* Outside means both pressed and let go there, so marking text in a field can't close it. */
+    let pressedOutside = false;
+    d.addEventListener('pointerdown', e => { pressedOutside = e.target === d; });
+    d.addEventListener('click', e => { if (e.target === d && pressedOutside) close(); });
+    pullable(d, top, close);
+    document.body.append(d); d.showModal();
+    d.append(document.getElementById('toast'));   // a "Fortryd" already on the screen must stay within reach
+    return { close };
+  }
+  function pullable(d, handle, close) {
+    let pull = null;
+    handle.addEventListener('pointerdown', e => {
+      if (e.target.closest('button') || d.classList.contains('going')) return;
+      pull = { id: e.pointerId, from: e.clientY, by: 0, last: e.clientY, at: e.timeStamp, speed: 0 };
+      handle.setPointerCapture(e.pointerId); d.classList.add('pulled');
+    });
+    handle.addEventListener('pointermove', e => {
+      if (!pull || e.pointerId !== pull.id) return;
+      if (e.timeStamp > pull.at) pull.speed = (e.clientY - pull.last) / (e.timeStamp - pull.at);
+      pull.last = e.clientY; pull.at = e.timeStamp; pull.by = Math.max(0, e.clientY - pull.from);
+      d.style.transform = 'translateY(' + pull.by + 'px)';
+    });
+    const letGo = e => {
+      if (!pull || e.pointerId !== pull.id) return;
+      const flicked = pull.speed > FLICK && e.timeStamp - pull.at < STILL;
+      const away = e.type === 'pointerup' && (pull.by > d.offsetHeight * DRAG_PART || flicked);
+      pull = null; d.classList.remove('pulled');
+      if (away) close(); else d.style.transform = '';
+    };
+    handle.addEventListener('pointerup', letGo); handle.addEventListener('pointercancel', letGo);
+  }
+
+  const theCatalog = () => (isDemo ? C.demo(window.Demo.catalog) : C.tmdb(window.DSS_CONFIG.relay, s.code));
+  const outside = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+  /* More about one title. What is on the list already is there at once; the rest comes from TMDB. */
+  async function titleSheet(t) {
+    const say = text => h('p', { className: 'info', role: 'status' }, text);
+    const body = h('div', { className: 'about-title' }, titleFacts(t, null), say('Henter mere …'));
+    sheet(t.title, { tall: true }, body);
+    try {
+      const more = await theCatalog().about(t);
+      body.replaceChildren(titleFacts(t, more), whereToSee(t, more), whoIsIn(t, more));
+    } catch (e) {
+      body.replaceChildren(titleFacts(t, null), say('Resten kan ikke hentes lige nu. Prøv igen om lidt.'), whereToSee(t, null));
+    }
+  }
+  function titleFacts(t, more) {
+    const m = more || {}, overview = t.overview || m.overview;
+    const picture = m.picture && h('img', { className: 'picture', alt: '', src: C.picture(m.picture), onerror: e => e.target.remove() });
+    return h('div', { className: 'stack' }, picture,
+      h('p', { className: 'facts' }, [kind(t), m.length, (m.genres || []).join(', ')].filter(Boolean).join(' · ')),
+      overview && h('p', {}, overview));
+  }
+  const pairs = rows => h('dl', {}, rows.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value))));
+  function whereToSee(t, more) {
+    const where = more ? more.where : [];
+    return h('section', {}, h('h3', {}, 'Hvor kan den ses?'),
+      where.length ? pairs(where.map(([how, places]) => [how, places.join(', ')])) : more && h('p', {}, 'Vi kender ingen danske tjenester, der har den lige nu.'),
+      h('p', { className: 'source' }, where.length > 0 && 'Kilde: JustWatch. ', outside(L.justwatch(t), 'Se den på JustWatch')));
+  }
+  function whoIsIn(t, m) {
+    const rows = [['Instruktør', m.directors], ['Skabt af', m.creators]].filter(([, x]) => x.length).map(([k, x]) => [k, x.join(', ')]);
+    const cast = m.cast.map(p => h('li', {}, p.name, p.role && h('span', {}, ' som ' + p.role)));
+    return h('section', {},
+      (rows.length > 0 || cast.length > 0) && h('h3', {}, 'Hvem er med?'),
+      rows.length > 0 && pairs(rows),
+      cast.length > 0 && h('ul', { className: 'cast' }, cast),
+      t.original && t.original !== t.title && h('p', { className: 'source' }, 'Originaltitel: ' + t.original),
+      m.imdb && h('p', { className: 'source' }, outside(m.imdb, 'Se den på IMDb')));
   }
   function addSheet() {
-    const catalog = isDemo ? C.demo(window.Demo.catalog) : C.tmdb(window.DSS_CONFIG.relay, s.code);
+    const catalog = theCatalog();
     const hits = h('ul', { className: 'hits' }), info = h('p', { className: 'info', role: 'status' }, isDemo ? 'I demoen kan du finde ti titler, fx Klaus eller Borgen.' : '');
     let timer, stop;
     async function search(text) {
@@ -181,10 +290,10 @@
         b.disabled = true;
         if (back) { d.close(); return show(t.id); }
         const at = now(), details = await catalog.complete(t);
-        const full = Object.assign({}, details, { by: at.person, at: Date.now(), votes: { [at.person]: L.LIKE } });
+        const full = Object.assign({}, details, { by: at.person, at: Date.now(), votes: { [at.person]: L.RECOMMENDS } });
         let failed = await change(at, adding(full), store => store.add(full));
         /* Somebody else got there first: then this counts as recommending theirs. */
-        if (failed === 'exists') failed = await answer(at, t.id, L.LIKE);
+        if (failed === 'exists') failed = await answer(at, t.id, L.RECOMMENDS);
         if (failed) { b.disabled = false; return; }
         d.close(); s.type = ''; s.sort = 'new'; draw(); scrollTo(0, 0); toast(t.title + ' er på listen.');
       } }, back ? 'Vis igen' : on() ? 'På listen' : 'Tilføj');
@@ -193,7 +302,7 @@
     const field = h('input', { className: 'field', type: 'search', id: 'search', placeholder: 'Søg efter en film eller serie', 'aria-label': 'Søg efter en film eller serie', autocomplete: 'off', enterKeyHint: 'search',
       oninput: e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value.trim()), 250); },
       onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } });
-    const d = sheet('Anbefal noget', field, info, hits); field.focus();
+    const d = sheet('Anbefal noget', { tall: true }, field, info, hits); field.focus();
   }
   const link = () => location.origin + location.pathname + '#familie=' + s.code;
   function invite() {
@@ -202,7 +311,7 @@
     return navigator.clipboard.writeText(link()).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', link()));
   }
   function familySheet() {
-    const d = sheet('Familien', h('div', { className: 'stack' },
+    const d = sheet('Familien', {}, h('div', { className: 'stack' },
       h('p', {}, 'Alle med linket kan se listen og stemme. Del det kun med familien.'),
       h('button', { className: 'main', onclick: invite }, 'Inviter med link'),
       s.hidden.length > 0 && h('p', {}, h('button', { className: 'answer', onclick: () => { d.close(); setHidden([]); } }, 'Vis alt, du har skjult (' + s.hidden.length + ')')),

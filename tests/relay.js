@@ -21,15 +21,20 @@ test('the family can search, in Danish, without adult films', async t => {
   await ask('/search?q=x'); a.equal(asked.filter(x => x.url.includes('firestore')).length, 1, 'the family is looked up once');
 });
 test('the English description', async t => { const { ask, asked } = await setup(t); a.equal((await ask('/english?id=tv_7')).status, 200); a.equal(new URL(asked[1].url).pathname, '/3/tv/7'); });
+test('everything about one title, in one question', async t => {
+  const { ask, asked } = await setup(t); a.equal((await ask('/title?id=movie_5')).status, 200);
+  const u = new URL(asked[1].url); a.equal(u.pathname, '/3/movie/5');
+  a.deepEqual(Object.fromEntries(u.searchParams), { language: 'da-DK', append_to_response: 'credits,watch/providers,external_ids', api_key: KEY });
+});
 test('the long token goes in a header', async t => { const { ask, asked } = await setup(t); await ask('/search?q=x', { env: { TMDB_KEY: ' ' + TOKEN + '\n' } }); a.equal(asked[1].headers.Authorization, 'Bearer ' + TOKEN); a.ok(!asked[1].url.includes(TOKEN)); });
 test('strangers get nothing, and TMDB is not even asked', async t => {
   const { ask, asked } = await setup(t);
   for (const code of ['', 'B'.repeat(22), '../' + FAMILY, FAMILY + 'x']) a.equal((await ask('/search?q=x', { code })).status, 403);
   a.ok(!asked.some(x => x.url.includes('themoviedb')));
 });
-test('only the two questions the app asks', async t => {
+test('only the three questions the app asks', async t => {
   const { ask, asked } = await setup(t);
-  for (const p of ['/', '/search', '/search?q=%20', '/search?q=' + 'x'.repeat(101), '/english?id=person_1', '/english?id=movie_1/../../account', '/3/account']) a.equal((await ask(p)).status, 404, p);
+  for (const p of ['/', '/search', '/search?q=%20', '/search?q=' + 'x'.repeat(101), '/english?id=person_1', '/title', '/title?id=person_1', '/title?id=movie_1%3Fx', '/english?id=movie_1/../../account', '/3/account']) a.equal((await ask(p)).status, 404, p);
   a.equal((await ask('/search?q=x', { method: 'POST' })).status, 405); a.equal((await ask('/search?q=x', { method: 'OPTIONS' })).status, 204); a.equal(asked.length, 0);
 });
 test('trouble is said, never a key', async t => {

@@ -2,6 +2,7 @@
 
 The coloured top of a card, and the first thing you read.
 
-- **Red**: everybody who has seen it recommends it. It names them ("Far anbefaler den", "Du og Mor anbefaler den"), counts them when there are more than three, and says "Alle anbefaler den" when the whole family of three or more does.
-- **Green**, "Delte meninger": at least one has seen it and disagrees. A second line says who thinks what.
+- **Red**: who recommends it ("Far anbefaler den"). Two who added it at the same moment are both named.
+- **Green**, "Delte meninger": somebody who has seen it gives one or two stars. Who recommends it stands on a second line.
+- Under it, everybody who has seen it, each with their own stars, you first. No average, and nothing at all when nobody has given any.
 - There is no third colour and no weaker version. Whether others have answered, or want to see it, never changes the verdict.

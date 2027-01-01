@@ -1,6 +1,6 @@
 # Den skal ses: project guide
 
-A shared list where one family recommends films and series to each other and gives them a like or a dislike. The app is in Danish, used mostly on phones. Plain HTML, CSS and JavaScript on GitHub Pages, nothing to build; the list is stored in Firestore (Firebase's free plan) and titles are found through TMDB. The owner is a product manager, not a coder: explain in plain words, keep replies short.
+A shared list where one family recommends films and series to each other and those who have seen them give one to five stars. The app is in Danish, used mostly on phones. Plain HTML, CSS and JavaScript on GitHub Pages, nothing to build; the list is stored in Firestore (Firebase's free plan) and titles are found through TMDB. The owner is a product manager, not a coder: explain in plain words, keep replies short.
 
 This file is read in every session, so it holds only what every session needs. **Read the part for the job before you start it:**
 
@@ -38,7 +38,7 @@ Only what is special here; the general rules are in `harness/guide/everyday.md`.
 | `logic.js` | votes, order, names, links; no screen, no network |
 | `store.js` | saving and loading |
 | `sync.js` | keeps the screen in step with what is stored |
-| `catalog.js` | search, through the relay |
+| `catalog.js` | search and facts about a title, through the relay |
 | `relay/worker.js` | asks TMDB with the key, only for a real family |
 | `app.js`, `style.css` | what the family sees |
 | `config.js` | which Firebase project and relay; no project means demo only |
