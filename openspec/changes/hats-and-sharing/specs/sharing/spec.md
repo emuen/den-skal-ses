@@ -41,8 +41,8 @@ Checked by: Relay
 - **THEN** they are told that it doesn't fit any family
 
 ### Requirement: A card for the site
-A link to the app SHALL show a card with the app's own poster and "Familien Rasmussen anbefaler film". It SHALL NOT name any person or any title on the list, because it is the same for everybody. "Inviter med link" SHALL send only the link.
-Checked by: Unit, Browser; how Messenger draws it by eye
+The invitation SHALL show a card with the app's own poster and "Familien Rasmussen anbefaler film". It SHALL NOT name any person or any title on the list, because it is the same for everybody. "Inviter med link" SHALL send only the link, and it SHALL open the family's list.
+Checked by: Relay, Browser; how Messenger draws it by eye
 
 #### Scenario: Inviting somebody
 - **WHEN** Mor sends the invitation to Ida in Messenger

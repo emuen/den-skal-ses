@@ -328,15 +328,15 @@
       onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } });
     const d = sheet('Anbefal noget', { tall: true }, field, info, hits); field.focus();
   }
-  const link = () => location.origin + location.pathname + '#familie=' + s.code;
+  const shareLink = id => L.shareLink(window.DSS_CONFIG.relay, /\/beta\/[^/]*$/.test(location.pathname), s.code, id);
   function send(what) {
     if (isDemo) return toast('Man kan først dele i den rigtige udgave.');
     if (navigator.share) return navigator.share(what).catch(() => {});
     return navigator.clipboard.writeText(what.url).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', what.url));
   }
-  const invite = () => send({ title: 'Den skal ses', url: link() });
+  const invite = () => send({ title: 'Den skal ses', url: shareLink() });
   /* Only the link: everything worth saying is on the card Messenger makes of it. */
-  const tell = t => send({ title: t.title, url: L.shareLink(window.DSS_CONFIG.relay, /\/beta\/[^/]*$/.test(location.pathname), s.code, t.id) });
+  const tell = t => send({ title: t.title, url: shareLink(t.id) });
   function familySheet() {
     const d = sheet('Familien', {}, h('div', { className: 'stack' },
       h('p', {}, 'Alle med linket kan se listen og stemme. Del det kun med familien.'),

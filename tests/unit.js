@@ -19,7 +19,7 @@ test('a shared title is read from the link, beside the code', () => {
   const code = 'A'.repeat(22), hash = '#familie=' + code + '&film=tv_7';
   a.equal(L.codeFrom(hash), code); a.equal(L.titleFrom(hash), 'tv_7');
   for (const bad of ['', undefined, '#familie=' + code, '#film=person_1', '#film=movie_1x', '#film=movie_']) a.equal(L.titleFrom(bad), '');
-  a.equal(L.shareLink('https://r', true, code, 'tv_7'), 'https://r/del/beta/' + code + '/tv_7'); a.equal(L.shareLink('https://r', false, code, 'tv_7'), 'https://r/del/' + code + '/tv_7');
+  a.equal(L.shareLink('https://r', true, code, 'tv_7'), 'https://r/del/beta/' + code + '/tv_7'); a.equal(L.shareLink('https://r', false, code, 'tv_7'), 'https://r/del/' + code + '/tv_7'); a.equal(L.shareLink('https://r', true, code), 'https://r/del/beta/' + code);
 });
 test('the card for a link to the site has a picture that is published', () => {
   const fs = require('fs'), at = f => require('path').join(__dirname, '..', f), html = fs.readFileSync(at('index.html'), 'utf8');

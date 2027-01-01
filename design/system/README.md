@@ -42,4 +42,4 @@ Danish, short, as you would say it at home: "Far anbefaler den", "Ida og Oscar v
 | [Sheet](components/Sheet/README.md) | Everything that opens on top |
 
 ## Outside the app
-A link to the app shows a wide poster (1200 x 630, so that nothing is cut off) in Messenger: green, the name in paper-coloured slab type, the gold hat beside it, and a paper foot with five hats. The icon, in the tab and on the home screen, is the same gold hat on green. `design/share-card.js` makes both from `design/share-card.html` and `design/icon.html`. A link to a title shows that title's own poster.
+The invitation to the app shows a wide poster (1200 x 630, so that nothing is cut off) in Messenger: green, the name in paper-coloured slab type, the gold hat beside it, and a paper foot with five hats. The icon, in the tab and on the home screen, is the same gold hat on green. `design/share-card.js` makes both from `design/share-card.html` and `design/icon.html`. A link to a title shows that title's own poster.

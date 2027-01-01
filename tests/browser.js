@@ -75,7 +75,7 @@ let aboutIsDown = false;
 
   // The invitation is the family's link and nothing else: Messenger makes a card of it
   await mor.evaluate(() => { navigator.share = async what => { window.sent = what; }; }); await button(mor, 'Du er Mor. Åbn familien').click(); await button(mor, 'Inviter med link').click();
-  a.deepEqual(await mor.evaluate(() => window.sent), { title: 'Den skal ses', url: SITE + '#familie=' + code }); await button(mor, 'Luk').click(); await gone();
+  a.deepEqual(await mor.evaluate(() => window.sent), { title: 'Den skal ses', url: 'https://relay.test/del/' + code }); await button(mor, 'Luk').click(); await gone();
   // Somebody else in the family, from the link
   const far = await phone(); await far.goto(link); await button(far, 'Mor').waitFor(); await far.getByLabel('Skriv dit navn').fill('Far'); await button(far, 'Det er mig').click();
   await druk(far).getByText('Mor anbefaler den', { exact: true }).waitFor(); a.equal(await druk(far).getByText('Fjern').count(), 0, 'only the one who added it can remove it');

@@ -77,8 +77,17 @@ test('text from outside can not become markup on the card', async t => {
 });
 test('strangers get no card, and TMDB is not asked', async t => {
   const c = await card(t, { title: 'Klaus' }, '/del/' + 'B'.repeat(22) + '/movie_1'); a.equal(c.status, 404); a.ok(!c.to && !c.html.includes('Klaus')); a.ok(!c.asked.some(x => x.url.includes('themoviedb')));
-  for (const p of ['/del/', '/del/' + FAMILY, '/del/' + FAMILY + '/person_1', '/del/other/' + FAMILY + '/movie_1']) a.equal((await card(t, {}, p)).status, 404, p);
+  for (const p of ['/del/', '/del/beta', '/del/' + FAMILY + '/person_1', '/del/other/' + FAMILY + '/movie_1']) a.equal((await card(t, {}, p)).status, 404, p);
 });
 test('the link still leads to the list when TMDB, the key or the database is in trouble', async t => {
   for (const c of [await card(t, null, '/del/' + FAMILY + '/movie_1'), await card(t, {}, '/del/' + FAMILY + '/movie_1', 500), await card(t, {}, '/del/' + FAMILY + '/movie_1', 0, {})]) { a.equal(c.status, 200); a.equal(c.og.title, 'Den skal ses'); a.match(c.to, /film=movie_1$/); }
+});
+test('the invitation: the card of the site itself, for the family only', async t => {
+  const c = await card(t, {}, '/del/beta/' + FAMILY); a.equal(c.status, 200); a.equal(c.og.image, 'https://relay.test/beta/site-card.jpg'); a.match(c.og.title, /anbefaler film$/);
+  a.equal(c.to, 'https://emuen.github.io/den-skal-ses/beta/#familie=' + FAMILY); a.ok(!c.asked.some(x => x.url.includes('themoviedb')));
+  a.equal((await card(t, {}, '/del/' + FAMILY)).to, 'https://emuen.github.io/den-skal-ses/#familie=' + FAMILY); a.equal((await card(t, {}, '/del/' + 'B'.repeat(22))).status, 404);
+});
+test('the poster of the site is handed out from here, and nothing else is', async t => {
+  const c = await card(t, {}, '/beta/site-card.jpg'); a.equal(c.status, 200); a.equal(c.asked[0].url, 'https://emuen.github.io/den-skal-ses/beta/assets/site-card.jpg');
+  for (const p of ['/other.jpg', '/beta/../site-card.jpgx', '/x/site-card.jpg']) a.equal((await card(t, {}, p)).status, 404, p);
 });
