@@ -39,58 +39,42 @@
   const SAY = { network: 'Ingen forbindelse. Prøv igen om lidt.', refused: 'Det blev ikke gemt. Prøv igen.', missing: 'Den er lige blevet fjernet fra listen.', exists: 'Den er lige blevet tilføjet af en anden.' };
 
   /* ---- changing the list (sync.js keeps it in step) ---- */
-  /* A save may wait its turn, and somebody else may have taken the phone by then. So whose it is and which list it is
-     for are settled here, at the tap: apply and save must not read them from s. */
-  async function change(apply, save) {
-    const store = s.store;
-    const failed = await s.sync.change(apply, () => save(store));
-    if (failed) toast(SAY[failed] || SAY.network);
+  /* Who is holding the phone, and which list is open. Taken at the tap and used for everything the tap leads to, because
+     a save may wait its turn and somebody else may have the phone by then. */
+  const now = () => ({ person: s.me, store: s.store, sync: s.sync });
+  async function change(at, apply, save) {
+    const failed = await at.sync.change(apply, () => save(at.store));
+    if (failed) whenSeen(() => toast(SAY[failed] || SAY.network));
     return failed;
+  }
+  function whenSeen(tell) {
+    if (!document.hidden) return tell();
+    document.addEventListener('visibilitychange', tell, { once: true });
   }
   const withTitles = f => family => Object.assign({}, family, { titles: f(family.titles) });
   const adding = t => withTitles(titles => (titles.some(x => x.id === t.id) ? titles : [...titles, t]));
   const answering = (id, person, v) => withTitles(titles => titles.map(t => (t.id === id ? L.withVote(t, person, v) : t)));
   const removing = id => withTitles(titles => titles.filter(t => t.id !== id));
 
-  function answer(id, v) {
-    const person = s.me;
-    return change(answering(id, person, v), store => store.vote(id, person, v));
-  }
-  const vote = (t, tapped) => answer(t.id, L.nextVote((t.votes || {})[s.me] || 0, tapped));
+  const answer = (at, id, v) => change(at, answering(id, at.person, v), store => store.vote(id, at.person, v));
+  const vote = (t, tapped) => answer(now(), t.id, L.nextVote((t.votes || {})[s.me] || 0, tapped));
 
   /* Only whoever put it on the list can take it off, for everybody. It leaves the screen at once but is not removed
-     until "Fortryd" has run out, so undoing it can't lose what anybody has answered. If the app is closed first, it is removed next time. */
+     until "Fortryd" has run out, so undoing it can't lose what anybody has answered. Putting the phone away removes it at once; shutting
+     the app completely before then leaves it on the list, which is the safe side to be wrong on. */
   function remove(t) {
     finishRemoving();
-    const close = toast(t.title + ' er fjernet for alle.', 'Fortryd', () => { clearTimeout(s.leaving.timer); s.leaving = null; leavingNotes.drop(t.id); draw(); });
-    leavingNotes.add(t.id);
-    s.leaving = { id: t.id, close, timer: setTimeout(finishRemoving, UNDO_TIME) };
+    const close = toast(t.title + ' er fjernet for alle.', 'Fortryd', () => { clearTimeout(s.leaving.timer); s.leaving = null; draw(); });
+    s.leaving = { id: t.id, at: now(), close, timer: setTimeout(finishRemoving, UNDO_TIME) };
     draw();
   }
   function finishRemoving() {
     if (!s.leaving) return;
-    const { id, close, timer } = s.leaving;
+    const { id, at, close, timer } = s.leaving;
     clearTimeout(timer);
     close();
     s.leaving = null;
-    takeOff(id);
-  }
-  /* Which titles are on their way off, in case the app is closed before they are. One note for each, for this family. */
-  const leavingNotes = {
-    all: () => remembered('leaving'),
-    key: id => s.code + ':' + id,
-    add(id) { memory.set('leaving', JSON.stringify([...this.all(), this.key(id)])); },
-    drop(id) { memory.set('leaving', JSON.stringify(this.all().filter(k => k !== this.key(id)))); }
-  };
-  async function takeOff(id) {
-    await change(removing(id), store => store.remove(id));
-    leavingNotes.drop(id);   // also when it failed: the title is back on the screen, and we have said so
-  }
-  function finishFromLastTime() {
-    const [here, prefix] = [s.family.titles, leavingNotes.key('')];
-    leavingNotes.all().filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length)).forEach(id => {
-      if (here.some(t => t.id === id)) takeOff(id); else leavingNotes.drop(id);
-    });
+    change(at, removing(id), store => store.remove(id));
   }
   /* Everybody else can hide it, for themselves. */
   const hidden = () => remembered('hidden');
@@ -196,11 +180,11 @@
       const b = h('button', { className: 'pick', disabled: on() && !back, 'aria-label': back ? 'Vis ' + t.title + ' igen' : on() ? t.title + ' er på listen' : 'Tilføj ' + t.title, onclick: async () => {
         b.disabled = true;
         if (back) { d.close(); return show(t.id); }
-        const full = Object.assign({}, await catalog.complete(t), { by: s.me, at: Date.now(), votes: { [s.me]: L.LIKE } });
-        leavingNotes.drop(t.id);
-        let failed = await change(adding(full), store => store.add(full));
+        const at = now(), details = await catalog.complete(t);
+        const full = Object.assign({}, details, { by: at.person, at: Date.now(), votes: { [at.person]: L.LIKE } });
+        let failed = await change(at, adding(full), store => store.add(full));
         /* Somebody else got there first: then this counts as recommending theirs. */
-        if (failed === 'exists') failed = await answer(t.id, L.LIKE);
+        if (failed === 'exists') failed = await answer(at, t.id, L.LIKE);
         if (failed) { b.disabled = false; return; }
         d.close(); s.type = ''; s.sort = 'new'; draw(); scrollTo(0, 0); toast(t.title + ' er på listen.');
       } }, back ? 'Vis igen' : on() ? 'På listen' : 'Tilføj');
@@ -236,7 +220,7 @@
         const known = Object.keys(m).find(id => m[id].name.toLowerCase() === n.toLowerCase());
         if (known) { become(known); return done(); }
         const id = L.newPerson(); e.submitter && (e.submitter.disabled = true);
-        const failed = await change(family => Object.assign({}, family, { members: Object.assign({}, family.members, { [id]: { name: n } }) }), store => store.setMember(id, n));
+        const failed = await change(now(), family => Object.assign({}, family, { members: Object.assign({}, family.members, { [id]: { name: n } }) }), store => store.setMember(id, n));
         if (failed) { e.submitter && (e.submitter.disabled = false); return; }
         become(id); done();
       } }, h('label', { htmlFor: 'name' }, Object.keys(m).length ? 'Står du der ikke? Skriv dit navn' : 'Hvad hedder du?'), name, h('button', { className: 'main' }, 'Det er mig')));
@@ -262,7 +246,6 @@
     /* The code stays in the address, so a shortcut on the home screen opens the same family. */
     memory.set('code', code); history.replaceState(null, '', '#familie=' + code);
     s.me = memory.get('me'); draw();
-    finishFromLastTime();
   }
   async function open() {
     if (isDemo) return enter('demo');
@@ -276,7 +259,7 @@
     }
   }
   function look() {
-    if (document.hidden) return finishRemoving();
+    if (document.hidden) return finishRemoving();   // while there still is time
     if (s.family && !isDemo) s.sync.refresh();
   }
   document.addEventListener('visibilitychange', look);

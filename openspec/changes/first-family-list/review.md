@@ -6,6 +6,9 @@ Commit: 88b2f2785f5e3435e850b60e4c93a937147bbb64
 Reviewed: 2027-01-01 · 12 files · Not ready: the seven fixes work, but they bring three new bugs, two of which can lose somebody's answers
 Commit: a286c27c64f9a2f59d530659f3567e1d5fe52c80
 
+Reviewed: 2027-01-01 · 4 files · Not ready: the cases tried in the last round are fixed, but three close relatives remain, two of which can lose somebody's answers
+Commit: 7a009d0d201b859d4ef27b7ef9ad147885cbe4a3
+
 ## Findings
 
 ### 1. "Fortryd" after "Fjern" can lose other people's answers
@@ -75,3 +78,21 @@ Commit: a286c27c64f9a2f59d530659f3567e1d5fe52c80
 - Where: app.js, `takeOff`
 - What: When a removal is done, the note is cleared even if it is by then about another title. Tried: "Fjern" on two titles in a row, then loading the page again before "Fortryd" ran out on the second. The second was never removed and came back on the list, though the app had said it was removed for everybody. The spec "Taking off and hiding" promises it is removed at the latest when the app opens again. The note is also cleared when the removal failed (read in the code, not tried): if the connection drops as the app is left, the title comes back and the message about it has gone before anybody sees it. Clear the note only when it is still about that title and the removal was saved, or the person has been shown that it failed. Test two removals in a row.
 - Outcome: fixed: one note for each title, each dropped only by its own removal. Tested with two in a row and a reload
+
+### 12. An old note about "Fjern" can remove a title somebody else has added since
+- Severity: bug
+- Where: app.js, `finishFromLastTime`
+- What: The note is dropped when the title is missing on opening, or when it is added again on the same phone. It is not dropped when the title is added again from another phone. Tried: Mor's removal reached the database, but her app closed before the reply, so the note stayed. Far then added the same film on his phone. When Mor's app opened, his film and his recommendation were removed without anybody asking. Until this fix, the app checked that the title was the person's own before finishing a removal; that check is gone, so this case is new. It breaks the project's most important rule. Putting the check back is not enough, as the same person can add it again from another phone: let the note also hold when the title was added (`at`), and remove it only if that still matches. Test it with two phones.
+- Outcome: fixed by taking the notes away altogether: nothing is removed later. Shutting the app right after "Fjern" leaves the title. Tested
+
+### 13. Adding a title can still give an answer in the wrong person's name
+- Severity: bug
+- Where: app.js, `addSheet`, the "Tilføj" button in `hit`
+- What: "Tilføj" looks up who you are twice after waiting: when the description has been fetched, and when the title turns out to be on the list already and the tap becomes a recommendation. Tried on a slow connection: Mor tapped "Tilføj" on a film Far had just added, closed the window and chose "Ida" under "Hvem er du?". Ida's "Ikke god" was replaced with "Anbefaler", and Mor's recommendation was never stored. If the description is slow, the title could likewise be added in the wrong name (read in the code, not tried). It is the same fault as finding 9, left in this one place. Settle the person and the list at the tap, before the first wait, and use them for both saves. Test a change of person while adding.
+- Outcome: fixed: person, store and list are taken once at the tap and used for everything it leads to. Tested with two phones and a change of person
+
+### 14. A removal that fails after the app is left is forgotten without a word
+- Severity: bug
+- Where: app.js, `takeOff`
+- What: The second half of finding 11 is not fixed. The note is dropped also when the removal failed, because the message has been shown, but leaving the app is what sends the removal, so nobody is looking. Tried: "Fjern", then the app put in the background with no connection, and opened again later with one. The film was back on the list with no message, though the app had said it was removed for everybody. The spec "Undoing loses nothing" promises it is removed at the latest when that phone opens the app again. Keep the note when the removal fails while the app is hidden (`document.hidden`), so it is tried again on opening, and test it. Do this together with finding 12, as notes then live longer.
+- Outcome: fixed: no note is needed; the title comes back, and the message waits until the phone is looked at. Tested

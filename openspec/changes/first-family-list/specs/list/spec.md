@@ -37,7 +37,7 @@ Checked by: Browser
 - **THEN** it is gone from his phone and still on hers
 
 ### Requirement: Undoing loses nothing
-"Fjern" and "Skjul" SHALL offer "Fortryd" right away. A title SHALL NOT be removed until that chance is gone. Closing the app ends the chance: the title is then removed at the latest when that phone opens the app again.
+"Fjern" and "Skjul" SHALL offer "Fortryd" right away. A title SHALL NOT be removed until that chance is gone. Putting the phone away ends the chance. If the app is shut before the title is removed, the title SHALL stay on the list. A removal that fails SHALL bring the title back and say so.
 Checked by: Browser
 
 #### Scenario: An answer in between

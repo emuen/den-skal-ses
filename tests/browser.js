@@ -103,20 +103,25 @@ const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', origi
   a.deepEqual(answers('tv_7'), Object.assign({}, before, { [morId]: '1' }));
   await button(mor, 'Du er Far. Åbn familien').click(); await button(mor, 'Mor').click();
 
-  // Closing the app right after "Fjern" still removes it, the next time it opens
-  const stored = id => [...db.docs.keys()].some(n => n.endsWith('/' + id)), addDruk = async p => { await button(p, 'Anbefal noget').click(); await p.getByLabel('Søg efter').fill('druk'); await button(p, 'Tilføj Druk').click(); await druk(p).waitFor(); await eventually(async () => stored('movie_580175'), true); };
-  await button(mor, 'Fjern Druk for alle').click(); await mor.reload(); await eventually(async () => stored('movie_580175'), false); await mor.reload(); await mor.locator('#tv_7').waitFor(); a.equal(await druk(mor).count(), 0);
+  // Adding belongs to whoever tapped, also when the title turns out to be there and somebody else has taken the phone
+  const stored = id => [...db.docs.keys()].some(n => n.endsWith('/' + id)), pause = ms => new Promise(r => setTimeout(r, ms));
+  const add = async (p, text, name) => { await button(p, 'Anbefal noget').click(); await p.getByLabel('Søg efter').fill(text); await button(p, 'Tilføj ' + name).waitFor(); };
+  const farId = await far.evaluate(() => Object.entries(localStorage).find(([k]) => k.endsWith('/me'))[1]);
+  await add(mor, 'kærl', 'Kærlighed for voksne'); await add(far, 'kærl', 'Kærlighed for voksne');
+  await button(far, 'Tilføj Kærlighed for voksne').click(); await eventually(async () => stored('movie_9'), true);
+  db.delay = 200; await button(mor, 'Tilføj Kærlighed for voksne').click(); await button(mor, 'Luk').click();
+  await button(mor, 'Du er Mor. Åbn familien').click(); await button(mor, 'Far').click(); await pause(1800); db.delay = 0;
+  a.deepEqual(answers('movie_9'), { [farId]: '1', [morId]: '1' });
+  await button(mor, 'Du er Far. Åbn familien').click(); await button(mor, 'Mor').click();
 
-  // A removal that got through without our hearing of it doesn't take the title again when it is put back
-  const note = () => mor.evaluate(() => Object.entries(localStorage).find(([k]) => k.endsWith('/leaving'))[1]);
-  const plant = id => mor.evaluate(x => { const k = Object.keys(localStorage).find(y => y.endsWith('/leaving')); localStorage.setItem(k, JSON.stringify([x])); }, code + ':' + id);
-  await plant('movie_580175'); await mor.reload(); await mor.locator('#tv_7').waitFor(); await eventually(note, '[]');
-  await plant('movie_580175'); await addDruk(mor); await mor.reload(); await druk(mor).waitFor(); await new Promise(r => setTimeout(r, 300)); a.ok(stored('movie_580175'));
-
-  // Two removals right after each other are both done, also when the app is closed in between
-  await button(mor, 'Anbefal noget').click(); await mor.getByLabel('Søg efter').fill('kærl'); await button(mor, 'Tilføj Kærlighed for voksne').click(); await eventually(async () => stored('movie_9'), true);
-  db.delay = 200; await button(mor, 'Fjern Druk for alle').click(); await button(mor, 'Fjern Kærlighed for voksne for alle').click(); await new Promise(r => setTimeout(r, 900)); db.delay = 0;
-  a.equal(await note(), JSON.stringify([code + ':movie_9'])); await mor.reload(); await eventually(async () => stored('movie_580175') || stored('movie_9'), false); await eventually(note, '[]');
+  // Shutting the app right after "Fjern" leaves the title; nothing removes it behind anybody's back later
+  await button(mor, 'Fjern Druk for alle').click(); await mor.reload(); await druk(mor).waitFor(); await pause(400); a.ok(stored('movie_580175'));
+  // A removal that fails while the phone is put away brings the title back, and says so when the phone is taken out
+  const away = hidden => mor.evaluate(h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, hidden);
+  db.down = true; await button(mor, 'Fjern Druk for alle').click(); await away(true); await pause(400); db.down = false; await away(false);
+  await mor.getByText('Ingen forbindelse. Prøv igen om lidt.').waitFor(); await druk(mor).waitFor(); a.ok(stored('movie_580175'));
+  // Put away with a connection, it is removed
+  await button(mor, 'Fjern Druk for alle').click(); await away(true); await eventually(async () => stored('movie_580175'), false); await away(false); await druk(mor).waitFor({ state: 'detached' });
   await mor.goto(SITE + '?x#familie=' + 'A'.repeat(22)); await mor.getByText('Linket passer ikke').waitFor();
 
   // The demo, also on a small phone
