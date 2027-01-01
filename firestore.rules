@@ -16,7 +16,7 @@ service cloud.firestore {
 
       match /titles/{id} {
         function okVotes(v) { return v is map && v.size() <= 40 && v.values().hasOnly([1, 2, 11, 12, 13, 14, 15, -1]); }
-        // 1 recommends, 2 wants to see it, 11 to 15 has seen it and gives 1 to 5 hats, -1 "Ikke god" from before the hats
+        // 1 recommends, 2 wants to see it, 11 to 15 has seen it and gives 1 to 5 hats, -1 "Ikke god" from before that
         allow get, list: if true;
         allow create: if exists(/databases/$(database)/documents/families/$(code))
           && id.matches('^(movie|tv)_[0-9]+$')
