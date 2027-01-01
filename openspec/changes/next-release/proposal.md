@@ -19,3 +19,7 @@ First feedback from the family, 1 January 2027: well received. The owner wants h
 ## Still open from the feedback
 
 Recommending and five hats are hard to tell apart; whoever recommends can't say how good it is; nobody finds the page about a film by themselves. Wait for the owner before doing anything about these.
+
+## Waiting for the owner
+
+"Stor opbakning" in the gold he chose (#f4e185) is quiet against the paper. Round 9 on the mood board (https://claude.ai/artifact/AzLsz1EaFry6XkWhypRduc) shows five ways to make it stand out: a frame, the whole card in gold, big letters, a hat on the card, rays. Nothing is built yet.
