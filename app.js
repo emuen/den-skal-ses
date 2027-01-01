@@ -11,7 +11,7 @@
     set: (k, v) => { try { localStorage.setItem(spot + k, v); } catch (e) { /* private browsing: asked again next time */ } }
   };
   const remembered = k => { try { return JSON.parse(memory.get(k)) || []; } catch (e) { return []; } };
-  const s = { store: null, sync: null, code: '', me: '', family: null, type: '', sort: 'new', hidden: [], told: [], strips: null, leaving: null };
+  const s = { store: null, sync: null, code: '', me: '', family: null, type: '', sort: 'new', hidden: [], told: [], strips: null, leaving: null, goTo: '' };
 
   /* Builds elements; text is always text, never markup, whatever a title or a name contains. */
   function h(tag, props, ...kids) {
@@ -93,37 +93,54 @@
     img.addEventListener('error', () => { const b = blank(); posters.set(key, b); img.replaceWith(b); });
     posters.set(key, img); return img;
   }
-  /* A star is drawn, not typed, so it looks the same on every phone. */
-  function star(filled) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'star' + (filled ? ' filled' : '')); svg.setAttribute('aria-hidden', 'true');
-    shape.setAttribute('d', 'M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.9l-6.6 3.9 1.8-7.3L1.5 9.6 9 9z'); svg.append(shape);
+  /* A hat is drawn, not typed, so it looks the same on every phone. One colour: on a filled one the band is left open. */
+  const HAT = ['M21 40C21 27 24 14 31 9C36 5.5 42 9.5 49 9.5C56 9.5 62 5 68 9C75 14 78 27 79 40', 'M3 43C12 37 30 41 50 41C70 41 86 36 97 40C95 51 76 56 50 56C26 56 7 53 3 43z'];
+  const FILLED = ['M22 31C23 21 26 13 31 9C36 5.5 42 9.5 49 9.5C56 9.5 62 5 68 9C74 13 77 21 78 31Q50 36.5 22 31z', HAT[1]];
+  function hat(filled) {
+    const drawn = (tag, attributes) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.entries(attributes).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+    const svg = drawn('svg', { viewBox: '0 0 100 60', class: 'hat' + (filled ? ' filled' : ''), 'aria-hidden': 'true' });
+    svg.append(...(filled ? FILLED : HAT).map(d => drawn('path', { d })));
     return svg;
   }
   const FIVE = [1, 2, 3, 4, 5];
   function rating(r) {
-    return h('li', {}, r.name + ' ', h('span', { className: 'stars', role: 'img', 'aria-label': r.stars + ' af 5 stjerner' }, FIVE.map(n => star(n <= r.stars))));
+    return h('li', {}, r.name + ' ', h('span', { className: 'hats', role: 'img', 'aria-label': r.hats + ' af 5 hatte' }, FIVE.map(n => hat(n <= r.hats))));
   }
-  /* Seen it: one to five stars. Not seen it: "Vil se den", which is no longer offered to somebody who has: they have given
-     stars, or recommend it too because they added it at the same moment as somebody else. */
+  /* Seen it: one to five hats. Not seen it: "Vil se den", which is no longer offered to somebody who has: they have given
+     hats, or recommend it too because they added it at the same moment as somebody else. */
   function answers(t, mine) {
-    const given = L.starsOf(mine), seen = given > 0 || mine === L.RECOMMENDS;
+    const given = L.hatsOf(mine), seen = given > 0 || mine === L.RECOMMENDS;
     const give = n => h('button', {
-      id: 'star' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' stjerne' : ' stjerner'), 'aria-pressed': String(n === given),
-      onclick: () => vote(t, L.starred(n))
-    }, star(n <= given));
+      id: 'hat' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' hat' : ' hatte'), 'aria-pressed': String(n === given),
+      onclick: () => vote(t, L.hatted(n))
+    }, hat(n <= given));
     const want = () => h('button', {
       className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT)
     }, 'Vil se den');
     return h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title },
-      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : seen ? 'Giv stjerner' : 'Set den?'), h('div', { className: 'give' }, FIVE.map(give))),
+      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : seen ? 'Giv hatte' : 'Set den?'), h('div', { className: 'give' }, FIVE.map(give))),
       !seen && want());
+  }
+  /* The first service that streams a title, in the corner of its card; all of them stand on the page about the title. Asked for
+     when the card comes near the screen, and kept between redraws like the posters. Without an answer the corner is empty. */
+  const streams = new Map();
+  const near = new IntersectionObserver(seen => seen.filter(x => x.isIntersecting).forEach(x => { near.unobserve(x.target); x.target.fill(); }), { rootMargin: '600px' });
+  function streamsOn(t) {
+    if (streams.has(t.id)) return streams.get(t.id);
+    const line = h('p', { className: 'streams' });
+    line.fill = async () => {
+      try {
+        const places = L.streaming((await theCatalog().about(t)).where);
+        if (places.length) line.textContent = 'Streames på ' + places[0] + (places.length > 1 ? ' m.fl.' : '');
+      } catch (e) { streams.delete(t.id); }
+    };
+    streams.set(t.id, line); near.observe(line); return line;
   }
   function card(t) {
     const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me);
     const fresh = s.strips && want && s.strips[t.id] !== want;   // stuck on once, not at every redraw
     return h('li', { className: 'card', id: t.id },
-      h('div', { className: 'verdict' + (v.split ? ' split' : '') }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail),
+      h('div', { className: 'verdict ' + v.state }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail),
         v.ratings.length > 0 && h('ul', { className: 'ratings' }, v.ratings.map(rating))),
       h('div', { className: 'film' }, poster(t, 'w185'),
         h('div', {},
@@ -132,9 +149,8 @@
           t.overview && h('p', { className: 'about' }, t.overview),
           h('button', { className: 'more', id: 'more-' + t.id, 'aria-label': 'Mere om ' + t.title, onclick: () => titleSheet(t) }, 'Mere om ' + (t.type === 'tv' ? 'serien' : 'filmen')))),
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
-      !own && answers(t, mine),
-      h('div', { className: 'foot' },
-        h('a', { href: L.justwatch(t), target: '_blank', rel: 'noopener', 'aria-label': 'Hvor kan den ses? ' + t.title + ' på JustWatch' }, 'Hvor kan den ses?'),
+      own ? h('div', { className: 'answers' }, h('button', { className: 'answer', id: 'tell-' + t.id, 'aria-label': 'Fortæl familien om ' + t.title, onclick: () => tell(t) }, 'Fortæl familien')) : answers(t, mine),
+      h('div', { className: 'foot' }, streamsOn(t),
         own ? h('button', { className: 'quiet', 'aria-label': 'Fjern ' + t.title + ' for alle', onclick: () => remove(t) }, 'Fjern')
           : h('button', { className: 'quiet', 'aria-label': 'Skjul ' + t.title + ' for mig', onclick: () => hide(t) }, 'Skjul')));
   }
@@ -143,7 +159,7 @@
     return h('div', { className: 'news', role: 'status' }, h('div', {}, items.slice(0, 3).map(n => h('p', {}, n.text)), items.length > 3 && h('p', {}, 'Og ' + (items.length - 3) + ' mere.')),
       h('button', { className: 'quiet', id: 'told', onclick: () => { s.told = [...s.told, ...items.flatMap(n => n.keys)]; memory.set('told', JSON.stringify(s.told)); draw(); } }, 'OK'));
   }
-  const credit = () => h('p', { className: 'credit' }, !isDemo && h('img', { alt: '', onerror: e => e.target.remove(), src: 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB.');
+  const credit = () => h('p', { className: 'credit' }, !isDemo && h('img', { alt: '', onerror: e => e.target.remove(), src: 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB. Streamingtjenester fra JustWatch.');
 
   /* What this person has on the list: not what they have hidden or are just taking off. */
   const visible = () => s.family.titles.filter(t => (t.by === s.me || !s.hidden.includes(t.id)) && !(s.leaving && s.leaving.id === t.id));
@@ -177,6 +193,22 @@
       h('button', { className: 'main add', id: 'add', onclick: addSheet }, 'Anbefal noget'));
     s.strips = Object.fromEntries(s.family.titles.map(t => [t.id, L.interest(t, s.family.members, s.me)]));
     if (focus && document.getElementById(focus)) document.getElementById(focus).focus({ preventScroll: true });
+    if (s.goTo) land();
+  }
+  /* Somebody was sent here from "Fortæl familien": straight to that title, also if they had hidden it. */
+  function land() {
+    const id = s.goTo; s.goTo = '';
+    if (s.hidden.includes(id)) show(id);
+    const place = document.getElementById(id);
+    if (place) place.scrollIntoView(); else toast('Den er ikke på listen længere.');
+  }
+  const cleanAddress = () => history.replaceState(null, '', '#familie=' + s.code);
+  /* The same, when the list is open already. What is under way, such as a save or a "Fortryd", goes on undisturbed. */
+  async function goTo(id) {
+    cleanAddress();
+    document.querySelectorAll('dialog').forEach(d => d.close());
+    await s.sync.refresh().catch(() => {});   // it may have been added a moment ago
+    s.goTo = id; s.type = ''; draw();
   }
 
   /* ---- dialogs ---- */
@@ -304,12 +336,15 @@
       onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } });
     const d = sheet('Anbefal noget', { tall: true }, field, info, hits); field.focus();
   }
-  const link = () => location.origin + location.pathname + '#familie=' + s.code;
-  function invite() {
-    if (isDemo) return toast('Invitationer virker først i den rigtige udgave.');
-    if (navigator.share) return navigator.share({ title: 'Den skal ses', text: 'Vores fælles liste over film og serier', url: link() }).catch(() => {});
-    return navigator.clipboard.writeText(link()).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', link()));
+  const shareLink = id => L.shareLink(window.DSS_CONFIG.relay, /\/beta\/[^/]*$/.test(location.pathname), s.code, id);
+  function send(what) {
+    if (isDemo) return toast('Man kan først dele i den rigtige udgave.');
+    if (navigator.share) return navigator.share(what).catch(() => {});
+    return navigator.clipboard.writeText(what.url).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', what.url));
   }
+  const invite = () => send({ title: 'Den skal ses', url: shareLink() });
+  /* Only the link: everything worth saying is on the card Messenger makes of it. */
+  const tell = t => send({ title: t.title, url: shareLink(t.id) });
   function familySheet() {
     const d = sheet('Familien', {}, h('div', { className: 'stack' },
       h('p', {}, 'Alle med linket kan se listen og stemme. Del det kun med familien.'),
@@ -345,15 +380,16 @@
       h('p', { style: 'margin-top:20px' }, h('a', { href: '#demo', onclick: () => setTimeout(() => location.reload()) }, 'Prøv den med en opdigtet familie')));
   }
   async function enter(code) {
+    finishRemoving();   // in the list being left
     s.code = code; s.store = isDemo ? window.Store.demo(window.Demo.family) : window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base);
-    s.family = null; s.strips = null; s.leaving = null; s.entered = false; s.hidden = hidden(); s.told = remembered('told');
+    s.goTo = L.titleFrom(location.hash); s.type = ''; s.family = null; s.strips = null; s.leaving = null; s.entered = false; s.hidden = hidden(); s.told = remembered('told');
     const sync = window.Sync.start(s.store, () => { if (s.sync === sync) draw(); });
     s.sync = sync;
     await sync.refresh();
     s.entered = true;
     if (isDemo) { s.me = window.Demo.me; return draw(); }
     /* The code stays in the address, so a shortcut on the home screen opens the same family. */
-    memory.set('code', code); history.replaceState(null, '', '#familie=' + code);
+    memory.set('code', code); cleanAddress();
     s.me = memory.get('me'); draw();
   }
   async function open() {
@@ -374,9 +410,10 @@
   document.addEventListener('visibilitychange', look);
   setInterval(() => { if (!document.hidden) look(); }, 60000);
   window.addEventListener('hashchange', () => {
-    const code = L.codeFrom(location.hash);
+    const code = L.codeFrom(location.hash), title = L.titleFrom(location.hash);
     if (isDemo !== /^#demo/.test(location.hash) && !window.DSS_DEMO) return location.reload();   // between the demo and a family
-    if (code && code !== s.code) open();
+    if (code && title && code === s.code && s.entered) goTo(title);
+    else if (code && (code !== s.code || title)) open();
   });
   open();
 })();

@@ -1,6 +1,6 @@
 # Den skal ses: project guide
 
-A shared list where one family recommends films and series to each other and those who have seen them give one to five stars. The app is in Danish, used mostly on phones. Plain HTML, CSS and JavaScript on GitHub Pages, nothing to build; the list is stored in Firestore (Firebase's free plan) and titles are found through TMDB. The owner is a product manager, not a coder: explain in plain words, keep replies short.
+A shared list where one family recommends films and series to each other and those who have seen them give one to five hats. The app is in Danish, used mostly on phones. Plain HTML, CSS and JavaScript on GitHub Pages, nothing to build; the list is stored in Firestore (Firebase's free plan) and titles are found through TMDB. The owner is a product manager, not a coder: explain in plain words, keep replies short.
 
 This file is read in every session, so it holds only what every session needs. **Read the part for the job before you start it:**
 
@@ -24,7 +24,7 @@ Specs say what it must do and why; past decisions are in `openspec/changes/archi
 Only what is special here; the general rules are in `harness/guide/everyday.md`.
 - **Never lose what somebody else said.** Nobody's recommendation or vote may disappear because another person tapped, or because the network failed. Every save names only the one thing it changes (`store.js`), and `firestore.rules` refuses anything wider.
 - **One recommendation is a finished state.** Usually only one person has seen a title. Never show that as weak, waiting or incomplete, and never tell anyone to skip something a family member recommended.
-- **The family link is the key.** Whoever has the 22-character code can see and vote. Never put a real family's link, names or TMDB key in this repo or in a test: the repo is public. The TMDB key lives only in Cloudflare, as the secret `TMDB_KEY`, typed there by the owner.
+- **The family link is the key.** Whoever has the 22-character code can see and vote. Never put a real family's link, names or TMDB key in this repo or in a test: the repo is public. The owner has made one exception: the surname in the title of the site's card (`index.html`). The TMDB key lives only in Cloudflare, as the secret `TMDB_KEY`, typed there by the owner.
 - **The database is closed for new families** (31 December 2026). A new one is made by the owner in Firebase, never by opening the rule again.
 - **`firestore.rules` is not published by itself.** After a change the owner pastes it in Firebase (Firestore Database → Rules). Say so, and give him the text.
 - **The relay is not published by itself either.** `relay/worker.js` runs as the Cloudflare Worker `den-skal-ses` in the owner's account. After a change it has to be put in there (Workers & Pages → den-skal-ses → Edit code → Deploy), by him or in his Chrome when he asks.
@@ -39,6 +39,6 @@ Only what is special here; the general rules are in `harness/guide/everyday.md`.
 | `store.js` | saving and loading |
 | `sync.js` | keeps the screen in step with what is stored |
 | `catalog.js` | search and facts about a title, through the relay |
-| `relay/worker.js` | asks TMDB with the key, only for a real family |
+| `relay/worker.js` | asks TMDB with the key, only for a real family; the page Messenger makes a card of |
 | `app.js`, `style.css` | what the family sees |
 | `config.js` | which Firebase project and relay; no project means demo only |

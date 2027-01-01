@@ -6,14 +6,15 @@ A family's film list that looks like a printed cinema poster: heavy wood-type le
 - **The verdict is read first.** Colour says it, the words confirm it. Nothing else on a card may compete with it.
 - **One recommendation is enough.** Most titles have one recommendation and nothing else, because nobody else has seen them yet. That is a finished, full-strength state. Never show it as waiting, faded, empty or incomplete.
 - **Somebody close to you likes it.** So the app never says "skip it", also when opinions are split.
-- **Reactions come from people.** Stars always stand with the name of who gave them, never as an average.
+- **Reactions come from people.** Hats always stand with the name of who gave them, never as an average.
 - **Earn the right to be different.** A component or colour is reused until there is a reason not to. All sheets, all buttons and all titles behave the same.
 
 ## Colours
 Two lists, in `tokens.json`: the palette (one value per colour) and the roles (what a colour is for).
-- Each strong colour has one job: red is recommended, green is split opinions, wood is "vil se den". Ink is for text, lines and ordinary buttons.
+- Each strong colour has one job: green is recommended, gold is a lot of support, dusty blue is "vil se den". Split opinions are ink: neither good nor bad. There is no red: people read it as a warning, and the app never warns against a title. Ink is also for text, lines and ordinary buttons.
 - Colour never stands alone: the words always say the same.
-- Red and green never carry small, thin text: at least 15 px, semi-bold.
+- Text has at least 4.5:1 against what it stands on (WCAG AA). White never stands on gold or dusty blue, only ink does. The unit tests measure it.
+- Green and gold never carry small, thin text: at least 15 px, semi-bold.
 
 ## Type
 - **Alfa Slab One** for what is said loudly: the app's name, verdicts, strips, film titles, sheet titles and the main button. Never for running text.
@@ -36,6 +37,9 @@ Danish, short, as you would say it at home: "Far anbefaler den", "Ida og Oscar v
 | [Card](components/Card/README.md) | One title on the list |
 | [Verdict](components/Verdict/README.md) | The coloured top of a card |
 | [Strip](components/Strip/README.md) | Who wants to see it, stuck on the card |
-| [Answers](components/Answers/README.md) | Stars when you have seen it, "Vil se den" when you haven't |
+| [Answers](components/Answers/README.md) | Hats when you have seen it, "Vil se den" when you haven't |
 | [Button](components/Button/README.md) | Main button, ordinary button, quiet button |
 | [Sheet](components/Sheet/README.md) | Everything that opens on top |
+
+## Outside the app
+The invitation to the app shows a wide poster (1200 x 630, so that nothing is cut off) in Messenger: green, the name in paper-coloured slab type, the gold hat beside it, and a paper foot with five hats. The icon, in the tab and on the home screen, is the same gold hat on green. `design/share-card.js` makes both from `design/share-card.html` and `design/icon.html`. A link to a title shows that title's own poster.

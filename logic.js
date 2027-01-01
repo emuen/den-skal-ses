@@ -1,11 +1,12 @@
 /* The rules of the list, without screen or network, so they can be tested on their own. */
 "use strict";
 (function (root) {
-  /* What one person can have said about a title. Stars are stored as 11 to 15, so they can't be mistaken for the others.
+  /* What one person can have said about a title. Hats are stored as 11 to 15, so they can't be mistaken for the others.
      Anything else stored is no answer. */
-  const RECOMMENDS = 1, WANT = 2, STARS = 10;
-  const starred = stars => STARS + stars;
-  const starsOf = vote => (vote > STARS ? vote - STARS : 0);
+  const RECOMMENDS = 1, WANT = 2, HATS = 10;
+  const MANY = 3;   // this many behind a title, the one who recommends it included, is a lot of support
+  const hatted = hats => HATS + hats;
+  const hatsOf = vote => (vote > HATS ? vote - HATS : 0);
 
   const random = n => {
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', out = [];
@@ -14,8 +15,12 @@
   };
   const newCode = () => random(22), newPerson = () => 'p' + random(10);
   const codeFrom = hash => (/[#&]familie=([A-Za-z0-9]{22})(?=&|$)/.exec(hash || '') || [])[1] || '';
+  const titleFrom = hash => (/[#&]film=((?:movie|tv)_\d{1,10})(?=&|$)/.exec(hash || '') || [])[1] || '';
+  /* What is sent to the family's thread: a page at the relay, which Messenger makes a card of (relay/worker.js). With a title
+     it leads to that one, without to the list. */
+  const shareLink = (relay, beta, code, id) => relay + '/del/' + (beta ? 'beta/' : '') + code + (id ? '/' + id : '');
 
-  /* One answer per person: "vil se den" goes away by itself when you have seen it and give it stars. Tapping the
+  /* One answer per person: "vil se den" goes away by itself when you have seen it and give it hats. Tapping the
      answer you already gave takes it back. */
   const nextVote = (now, tapped) => (now === tapped ? 0 : tapped);
   const withVote = (title, person, vote) => {
@@ -23,8 +28,8 @@
     if (vote) votes[person] = vote; else delete votes[person];
     return Object.assign({}, title, { votes });
   };
-  /* How much the family likes it. Three stars count neither for nor against; a recommendation is worth five. */
-  const worth = vote => (starsOf(vote) ? starsOf(vote) - 3 : vote === RECOMMENDS ? 2 : 0);
+  /* How much the family likes it. Three hats count neither for nor against; a recommendation is worth five. */
+  const worth = vote => (hatsOf(vote) ? hatsOf(vote) - 3 : vote === RECOMMENDS ? 2 : 0);
   const score = title => Object.values(votesOf(title)).reduce((sum, vote) => sum + worth(vote), 0);
 
   function arrange(titles, type, sort) {
@@ -46,13 +51,14 @@
   const nameOf = (members, p) => (members[p] && members[p].name) || 'en i familien';
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 
-  /* What the family thinks. One recommendation is enough for full strength; the colour changes only when somebody has seen it
-     and didn't like it (one or two stars). "Vil se den" never touches the verdict. Stars are always shown with who gave them. */
+  /* What the family thinks. One recommendation is enough for full strength. It is 'split' when somebody has seen it and didn't
+     like it (one or two hats), and otherwise 'loved' when at least three stand behind it: they recommend it or give four or five. "Vil se den" never touches the verdict. Hats are always shown with who gave them. */
   function verdict(title, members, me) {
     const yes = people(title, RECOMMENDS, members, me), line = (yes.length > 3 ? yes.length : capital(list(yes))) + ' anbefaler den';
-    const ratings = voters(title, members, me, starsOf).map(p => ({ name: capital(p.name), stars: starsOf(p.vote) }));
-    const split = ratings.some(r => r.stars < 3);
-    return { split, text: split ? 'Delte meninger' : line, detail: split ? line + '.' : '', ratings };
+    const ratings = voters(title, members, me, hatsOf).map(p => ({ name: capital(p.name), hats: hatsOf(p.vote) }));
+    const behind = yes.length + ratings.filter(r => r.hats > 3).length;
+    const state = ratings.some(r => r.hats < 3) ? 'split' : behind >= MANY ? 'loved' : 'recommended';
+    return { state, text: { split: 'Delte meninger', loved: 'Stor opbakning', recommended: line }[state], detail: state === 'recommended' ? '' : line + '.', ratings };
   }
   const interest = (title, members, me) => { const who = people(title, WANT, members, me); return who.length ? capital(list(who)) + ' vil se den!' : ''; };
 
@@ -67,6 +73,8 @@
   /* JustWatch has no open address book, so we link to its Danish search. It knows original titles best, except those
      in other alphabets. */
   const latin = s => /\p{L}|\d/u.test(s) && !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(s);
+  /* Where a title can be seen without paying extra for it. */
+  const streaming = where => [...new Set(where.filter(([how]) => how === 'Streaming' || how === 'Gratis').flatMap(([, places]) => places))];
   const justwatch = t => 'https://www.justwatch.com/dk/search?q=' + encodeURIComponent(t.original && latin(t.original) ? t.original : t.title);
 
   /* A search hit from TMDB as a title on our list; null for people and other hits. */
@@ -132,6 +140,6 @@
     return plain((v.mapValue || {}).fields);
   }
 
-  const api = { RECOMMENDS, WANT, starred, starsOf, newCode, newPerson, codeFrom, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
+  const api = { RECOMMENDS, WANT, hatted, hatsOf, newCode, newPerson, codeFrom, titleFrom, shareLink, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, streaming, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);

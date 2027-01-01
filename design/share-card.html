@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8"><title>The card Messenger shows for a link to the site. Made into assets/site-card.jpg by design/share-card.js</title>
+<style>
+@font-face { font-family: Slab; src: url(../assets/alfa-slab-one.woff2); }
+@font-face { font-family: Franklin; src: url(../assets/libre-franklin.woff2); font-weight: 100 900; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1200px; height: 630px; position: relative; overflow: hidden; background: #0e5a4c; color: #f4ead3; }
+h1 { position: absolute; left: 64px; top: 52px; font: 400 240px/.88 Slab; letter-spacing: -6px; white-space: nowrap; }
+.top { position: absolute; left: 600px; top: 226px; width: 460px; transform: rotate(-7deg); fill: #f0b41c; }
+.foot { position: absolute; inset: auto 0 0; height: 112px; background: #f4ead3; padding: 0 70px; }
+.hats { height: 100%; display: flex; align-items: center; justify-content: space-between; } .hats svg { width: 118px; fill: #2b2019; }
+</style></head><body>
+<h1>Den skal<br>ses</h1>
+<svg class="top" viewBox="0 0 100 60"><path d="M22 31C23 21 26 13 31 9C36 5.5 42 9.5 49 9.5C56 9.5 62 5 68 9C74 13 77 21 78 31Q50 36.5 22 31z"/><path d="M3 43C12 37 30 41 50 41C70 41 86 36 97 40C95 51 76 56 50 56C26 56 7 53 3 43z"/></svg>
+<div class="foot"><div class="hats"></div></div>
+<script>const hat = document.querySelector('.top'); for (let i = 0; i < 5; i++) { const h = hat.cloneNode(true); h.removeAttribute('class'); document.querySelector('.hats').append(h); }</script>
+</body></html>

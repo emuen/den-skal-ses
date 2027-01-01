@@ -23,7 +23,7 @@
   const about = {
     movie_580175: film(117, ['Drama', 'Komedie'], 'Thomas Vinterberg', ['Mads Mikkelsen = Martin', 'Thomas Bo Larsen = Tommy', 'Magnus Millang = Nikolaj', 'Lars Ranthe = Peter']),
     tv_1: series(['Krimi', 'Drama'], 'Will Smith', ['Gary Oldman = Jackson Lamb', 'Jack Lowden = River Cartwright', 'Kristin Scott Thomas = Diana Taverner'], { 'watch/providers': on('Apple TV') }),
-    movie_2: film(103, ['Komedie', 'Familie'], 'Chris Columbus', ['Macaulay Culkin = Kevin', 'Joe Pesci = Harry', 'Daniel Stern = Marv'], { 'watch/providers': on('Disney Plus') }),
+    movie_2: film(103, ['Komedie', 'Familie'], 'Chris Columbus', ['Macaulay Culkin = Kevin', 'Joe Pesci = Harry', 'Daniel Stern = Marv'], { 'watch/providers': on('Disney Plus', 'Viaplay') }),
     tv_3: series(['Drama', 'Komedie'], 'Lise Nørgaard', ['Jørgen Buckhøj = Mads Skjern', 'Ghita Nørby = Ingeborg Skjern', 'Malene Schwartz = Maude Varnæs'], { number_of_seasons: 4, number_of_episodes: 24, status: 'Ended', 'watch/providers': on('DRTV') }),
     movie_4: film(133, ['Thriller', 'Drama'], 'Bong Joon-ho', ['Song Kang-ho = Ki-taek', 'Lee Sun-kyun = Dong-ik', 'Cho Yeo-jeong = Yeon-kyo']),
     movie_5: film(104, ['Familie', 'Komedie'], 'Paul King', ['Ben Whishaw = Paddington', 'Hugh Grant = Phoenix Buchanan', 'Sally Hawkins = Mary Brown']),

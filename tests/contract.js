@@ -18,7 +18,7 @@ module.exports = async (project, base) => {
   await Promise.all([far.vote('movie_1', 'pfar', 12), mor.vote('movie_2', 'pmor', 1), mor.vote('movie_1', 'pida', 2)]);
   a.deepEqual(byId(await mor.load()), { movie_1: { pmor: 1, pfar: 12, pida: 2 }, movie_2: { pfar: 1, pmor: 1 } });
   await far.vote('movie_1', 'pfar', 0); a.deepEqual(byId(await mor.load()).movie_1, { pmor: 1, pida: 2 });
-  await far.vote('movie_1', 'pida', 15); a.deepEqual(byId(await mor.load()).movie_1, { pmor: 1, pida: 15 }, 'stars take the place of "wants to see it"');
+  await far.vote('movie_1', 'pida', 15); a.deepEqual(byId(await mor.load()).movie_1, { pmor: 1, pida: 15 }, 'hats take the place of "wants to see it"');
   await mor.remove('movie_1'); a.equal(await kind(far.vote('movie_1', 'pfar', 1)), 'missing', 'a vote must not bring back half a title');
   a.deepEqual((await far.load()).titles, [Object.assign(title('movie_2', 'pfar'), { votes: { pfar: 1, pmor: 1 } })]);
   return { code, mor };
