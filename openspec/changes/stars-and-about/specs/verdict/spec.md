@@ -20,7 +20,7 @@ Checked by: Unit, Browser
 Everybody except whoever put the title on the list SHALL have one answer: one to five stars when they have seen it, or "Vil se den" when they haven't. A new answer SHALL take the place of the old one, and tapping your answer again SHALL take it back. "Vil se den" SHALL NOT be offered to somebody who has given stars.
 Checked by: Unit, Rules, Browser
 
-#### Scenario: From wish to stars
+#### Scenario: From wish to opinion
 - **WHEN** Far has said "Vil se den" and later gives four stars
 - **THEN** he is no longer among those who want to see it
 
