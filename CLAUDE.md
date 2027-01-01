@@ -26,9 +26,9 @@ Only what is special here; the general rules are in `harness/guide/everyday.md`.
 - **One recommendation is a finished state.** Usually only one person has seen a title. Never show that as weak, waiting or incomplete, and never tell anyone to skip something a family member recommended.
 - **The family link is the key.** Whoever has the 22-character code can see and vote. Never put a real family's link, names or TMDB key in this repo or in a test: the repo is public. The owner has made one exception: the surname in the title of the site's card (`index.html`). The TMDB key lives only in Cloudflare, as the secret `TMDB_KEY`, typed there by the owner.
 - **The database is closed for new families** (31 December 2026). A new one is made by the owner in Firebase, never by opening the rule again.
-- **`firestore.rules` is not published by itself.** After a change the owner pastes it in Firebase (Firestore Database → Rules). Say so, and give him the text.
+- **`firestore.rules` is not published by itself.** After a change it goes into both Firebase projects (Firestore Database → Rules): `den-skal-ses-beta` when it is on beta, `den-skal-ses` at go-live. By the owner, or in his Chrome when he asks.
 - **The relay is not published by itself either.** `relay/worker.js` runs as the Cloudflare Worker `den-skal-ses` in the owner's account. After a change it has to be put in there (Workers & Pages → den-skal-ses → Edit code → Deploy), by him or in his Chrome when he asks.
-- **Beta and production share one database.** Try things in the demo, not in the real family.
+- **Beta has a database of its own,** the Firebase project `den-skal-ses-beta`, with a made-up family. Only the real site's exact address uses the family's list (`config.js`). Try things on beta or in the demo, never in the real family.
 - **After changing a `.js` or `.css` file, run `node tests/stamp.js --write`,** so phones never mix old and new files. The Stamp check fails otherwise.
 - **Text from outside is always text,** never markup: use `h()` in `app.js`.
 - The rules check needs Google's emulator. It is skipped in sessions that can't download it and always runs on GitHub: look there before calling a rules change ready.

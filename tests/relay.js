@@ -91,3 +91,12 @@ test('the poster of the site is handed out from here, and nothing else is', asyn
   const c = await card(t, {}, '/beta/site-card.jpg'); a.equal(c.status, 200); a.equal(c.asked[0].url, 'https://emuen.github.io/den-skal-ses/beta/assets/site-card.jpg');
   for (const p of ['/other.jpg', '/beta/../site-card.jpgx', '/x/site-card.jpg']) a.equal((await card(t, {}, p)).status, 404, p);
 });
+test('beta and the real list are kept apart', async t => {
+  const source = fs.readFileSync(__dirname + '/../relay/worker.js', 'utf8'), real = global.fetch; t.after(() => { global.fetch = real; });
+  const worker = (await import('data:text/javascript;base64,' + Buffer.from(source + '\n//' + Math.random()).toString('base64'))).default;
+  const TEST = 'T'.repeat(22), exists = ['/den-skal-ses/databases/(default)/documents/families/' + FAMILY, '/den-skal-ses-beta/databases/(default)/documents/families/' + TEST];
+  global.fetch = async url => (String(url).includes('firestore') ? new Response('{}', { status: exists.some(x => String(url).includes(x)) ? 200 : 404 }) : new Response('{"results":[]}'));
+  const status = async (path, code) => (await worker.fetch(new Request('https://relay.test' + path, { headers: code ? { 'X-Family': code } : {} }), { TMDB_KEY: KEY })).status;
+  a.deepEqual([await status('/del/' + FAMILY), await status('/del/beta/' + TEST), await status('/del/beta/' + FAMILY), await status('/del/' + TEST)], [200, 200, 404, 404]);
+  a.deepEqual([await status('/search?q=x', FAMILY), await status('/search?q=x', TEST), await status('/search?q=x', 'B'.repeat(22))], [200, 200, 403]);
+});

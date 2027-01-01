@@ -18,7 +18,7 @@ Craft findings: the code works, but is harder to maintain than it should be. How
 - Size: small
 - From: go-live hats-and-sharing
 
-### M-003 Very long lines in the relay's new page
+### M-003 Very long lines in the relay's new page (on beta)
 - Where: relay/worker.js, `shared`, `linkPage` and `siteCard`
 - What: The last line of `shared` chooses between two kinds of card, describes one of them in full and builds the page, all at once. The title's card has its own function, the site's has not. The file is put into Cloudflare by hand, so it should be easy to read.
 - Suggestion: Move the site's card to a function beside `titleCard`, and give each step in `shared` its own line.

@@ -4,17 +4,20 @@
    the title, or the list, in the app.
    TMDB_KEY is a secret the owner typed into Cloudflare himself. It is not published from here: see CLAUDE.md. */
 const SITE = 'https://emuen.github.io';
-const FAMILY = 'https://firestore.googleapis.com/v1/projects/den-skal-ses/databases/(default)/documents/families/';
+const REAL = 'den-skal-ses', BETA = 'den-skal-ses-beta';   // two Firebase projects: the family's list, and the one to test in
 const TMDB = 'https://api.themoviedb.org/3';
 const known = new Map();   // codes checked in the last ten minutes, so typing in the search box doesn't ask each time
 
-async function isFamily(code) {
+async function isFamily(code, project) {
   if (!/^[A-Za-z0-9]{22}$/.test(code)) return false;
-  if (known.get(code) > Date.now()) return true;
-  const r = await fetch(FAMILY + code + '?mask.fieldPaths=none');
-  if (r.status !== 200) { if (r.status === 404) return false; throw new Error('database ' + r.status); }
+  const key = project + ':' + code;
+  if (known.get(key) > Date.now()) return true;
+  const r = await fetch('https://firestore.googleapis.com/v1/projects/' + project + '/databases/(default)/documents/families/' + code + '?mask.fieldPaths=none');
+  if (r.status === 404) return false;
+  if (r.status !== 200) throw new Error('database ' + r.status);
   if (known.size > 100) known.clear();
-  known.set(code, Date.now() + 600000); return true;
+  known.set(key, Date.now() + 600000);
+  return true;
 }
 function question(url) {
   const text = (url.searchParams.get('q') || '').trim(), id = /^(movie|tv)_(\d{1,10})$/.exec(url.searchParams.get('id') || '');
@@ -70,15 +73,18 @@ function titleCard(title) {
   const poster = /^\/[\w.-]+$/.test(title.poster_path || '') ? 'https://image.tmdb.org/t/p/w500' + title.poster_path : '';
   return { name, headline, picture: poster, width: '500', height: '750', alt: 'Plakaten til ' + name };
 }
+const siteLink = picture => ({ name: 'Den skal ses', headline: 'Familien Rasmussen anbefaler film', picture, width: '1200', height: '630', alt: 'Den skal ses' });
+/* A link from beta only fits a family in the test database, and a real one only the real. */
 async function shared([, beta, code, id], env, origin) {
   const page = (status, html) => new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
   const app = SITE + '/den-skal-ses/' + (beta || '') + '#familie=' + code + (id ? '&film=' + id : '');
   let title = {};
   try {
-    if (!await isFamily(code)) return page(404, '<!doctype html><meta charset="utf-8"><title>Den skal ses</title><p>Linket passer ikke til nogen familie.</p>');
+    if (!await isFamily(code, beta ? BETA : REAL)) return page(404, '<!doctype html><meta charset="utf-8"><title>Den skal ses</title><p>Linket passer ikke til nogen familie.</p>');
     if (id) title = (await tmdb(question(new URL(SITE + '/title?id=' + id)), env)).body || {};
   } catch (e) { /* the card gets plainer, but the link still leads to the list */ }
-  return page(200, linkPage(id ? titleCard(title) : { name: 'Den skal ses', headline: 'Familien Rasmussen anbefaler film', picture: origin + '/' + (beta || '') + 'site-card.jpg', width: '1200', height: '630', alt: 'Den skal ses' }, app));
+  const picture = origin + '/' + (beta || '') + 'site-card.jpg';
+  return page(200, linkPage(id ? titleCard(title) : siteLink(picture), app));
 }
 
 export default {
@@ -92,7 +98,8 @@ export default {
     if (picture) return siteCard(picture);
     const ask = question(url); if (!ask) return say(404, { error: 'question' });
     try {
-      if (!await isFamily(request.headers.get('X-Family') || '')) return say(403, { error: 'family' });
+      const code = request.headers.get('X-Family') || '';
+      if (!await isFamily(code, REAL) && !await isFamily(code, BETA)) return say(403, { error: 'family' });
       const r = await tmdb(ask, env);
       return say(r.status, r.body || { error: r.error });
     } catch (e) { return say(502, { error: 'connection' }); }

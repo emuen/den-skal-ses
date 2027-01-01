@@ -26,6 +26,12 @@ test('the card for a link to the site has a picture that is published', () => {
   const picture = html.match(/property="og:image" content="https:\/\/emuen\.github\.io\/den-skal-ses\/(?:beta\/)?(assets\/[\w.-]+)"/)[1], jpg = fs.readFileSync(at(picture)), size = jpg.indexOf(Buffer.from([0xff, 0xc0]));
   a.deepEqual(['width', 'height'].map(x => Number(html.match(new RegExp('og:image:' + x + '" content="(\\d+)"'))[1])), [jpg.readUInt16BE(size + 7), jpg.readUInt16BE(size + 5)]);
 });
+test('only the real site uses the family\'s own database', () => {
+  const code = require('fs').readFileSync(require('path').join(__dirname, '../config.js'), 'utf8');
+  const project = address => { const window = {}; new Function('window', 'location', code)(window, new URL(address)); return window.DSS_CONFIG.projectId; };
+  for (const real of ['', 'index.html', '?x#familie=1']) a.equal(project('https://emuen.github.io/den-skal-ses/' + real), 'den-skal-ses');
+  for (const other of ['https://emuen.github.io/den-skal-ses/beta/', 'https://emuen.github.io/den-skal-ses/beta/index.html', 'https://emuen.github.io/den-skal-ses/lab/', 'http://localhost:8766/', 'http://localhost/den-skal-ses/', 'https://example.org/den-skal-ses/']) a.equal(project(other), 'den-skal-ses-beta', other);
+});
 test('a tap answers, another answer takes its place, the same one takes it back', () => {
   a.equal(L.nextVote(0, L.hatted(4)), 14); a.equal(L.nextVote(14, L.hatted(2)), 12); a.equal(L.nextVote(14, 14), 0); a.equal(L.nextVote(L.WANT, 15), 15, 'hats replace "vil se den"'); a.equal(L.nextVote(2, 2), 0);
   a.deepEqual([1, 2, -1, 0, 11, 15].map(L.hatsOf), [0, 0, 0, 0, 1, 5]);
