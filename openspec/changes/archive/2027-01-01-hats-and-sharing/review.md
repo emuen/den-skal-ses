@@ -25,7 +25,7 @@ Commit: 98ef4d5b59c18c99c697d3ff167b8c937cf131af
 - What: Each card now fetches everything about its title just to show one service, and throws the rest away. Opening the title fetches exactly the same again, so the person waits at "Henter mere …" for something the phone had a moment ago.
 - Suggestion: Keep the answer from `about` by title in one small function used by both, and forget it when it fails.
 - Size: small
-- Outcome: open
+- Outcome: backlog M-002
 
 ### 4. Very long lines in the relay's new page
 - Severity: craft
@@ -33,4 +33,4 @@ Commit: 98ef4d5b59c18c99c697d3ff167b8c937cf131af
 - What: The last line of `shared` chooses between two kinds of card, describes one of them in full and builds the page, all at once. The title's card has its own function, the site's has not. The file is put into Cloudflare by hand, so it should be easy to read.
 - Suggestion: Move the site's card to a function beside `titleCard`, and give each step in `shared` its own line.
 - Size: small
-- Outcome: open
+- Outcome: backlog M-003

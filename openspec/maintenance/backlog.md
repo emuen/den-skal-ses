@@ -11,4 +11,18 @@ Craft findings: the code works, but is harder to maintain than it should be. How
 - Size: small
 - From: go-live first-family-list
 
+### M-002 The same facts are fetched again when a title is opened
+- Where: app.js, `streamsOn` and `titleSheet`
+- What: Each card now fetches everything about its title just to show one service, and throws the rest away. Opening the title fetches exactly the same again, so the person waits at "Henter mere …" for something the phone had a moment ago.
+- Suggestion: Keep the answer from `about` by title in one small function used by both, and forget it when it fails.
+- Size: small
+- From: go-live hats-and-sharing
+
+### M-003 Very long lines in the relay's new page
+- Where: relay/worker.js, `shared`, `linkPage` and `siteCard`
+- What: The last line of `shared` chooses between two kinds of card, describes one of them in full and builds the page, all at once. The title's card has its own function, the site's has not. The file is put into Cloudflare by hand, so it should be easy to read.
+- Suggestion: Move the site's card to a function beside `titleCard`, and give each step in `shared` its own line.
+- Size: small
+- From: go-live hats-and-sharing
+
 ## Done
