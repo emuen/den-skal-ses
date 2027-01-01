@@ -334,7 +334,7 @@
     if (navigator.share) return navigator.share(what).catch(() => {});
     return navigator.clipboard.writeText(what.url).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', what.url));
   }
-  const invite = () => send({ title: 'Den skal ses', text: 'Vores fælles liste over film og serier', url: link() });
+  const invite = () => send({ title: 'Den skal ses', url: link() });
   /* Only the link: everything worth saying is on the card Messenger makes of it. */
   const tell = t => send({ title: t.title, url: L.shareLink(window.DSS_CONFIG.relay, /\/beta\/[^/]*$/.test(location.pathname), s.code, t.id) });
   function familySheet() {

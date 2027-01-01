@@ -21,6 +21,11 @@ test('a shared title is read from the link, beside the code', () => {
   for (const bad of ['', undefined, '#familie=' + code, '#film=person_1', '#film=movie_1x', '#film=movie_']) a.equal(L.titleFrom(bad), '');
   a.equal(L.shareLink('https://r', true, code, 'tv_7'), 'https://r/del/beta/' + code + '/tv_7'); a.equal(L.shareLink('https://r', false, code, 'tv_7'), 'https://r/del/' + code + '/tv_7');
 });
+test('the card for a link to the site has a picture that is published', () => {
+  const fs = require('fs'), at = f => require('path').join(__dirname, '..', f), html = fs.readFileSync(at('index.html'), 'utf8');
+  const picture = html.match(/property="og:image" content="https:\/\/emuen\.github\.io\/den-skal-ses\/(?:beta\/)?(assets\/[\w.-]+)"/)[1], png = fs.readFileSync(at(picture));
+  a.deepEqual(['width', 'height'].map(x => Number(html.match(new RegExp('og:image:' + x + '" content="(\\d+)"'))[1])), [png.readUInt32BE(16), png.readUInt32BE(20)]);
+});
 test('a tap answers, another answer takes its place, the same one takes it back', () => {
   a.equal(L.nextVote(0, L.hatted(4)), 14); a.equal(L.nextVote(14, L.hatted(2)), 12); a.equal(L.nextVote(14, 14), 0); a.equal(L.nextVote(L.WANT, 15), 15, 'hats replace "vil se den"'); a.equal(L.nextVote(2, 2), 0);
   a.deepEqual([1, 2, -1, 0, 11, 15].map(L.hatsOf), [0, 0, 0, 0, 1, 5]);

@@ -73,6 +73,9 @@ let aboutIsDown = false;
   // The relay can't answer: what the list knows is still there, and it says so
   aboutIsDown = true; await openIt(); await sheet.getByText('Resten kan ikke hentes lige nu').waitFor(); await sheet.getByText('English description.').waitFor(); await button(mor, 'Luk').click(); await gone(); aboutIsDown = false;
 
+  // The invitation is the family's link and nothing else: Messenger makes a card of it
+  await mor.evaluate(() => { navigator.share = async what => { window.sent = what; }; }); await button(mor, 'Du er Mor. Åbn familien').click(); await button(mor, 'Inviter med link').click();
+  a.deepEqual(await mor.evaluate(() => window.sent), { title: 'Den skal ses', url: SITE + '#familie=' + code }); await button(mor, 'Luk').click(); await gone();
   // Somebody else in the family, from the link
   const far = await phone(); await far.goto(link); await button(far, 'Mor').waitFor(); await far.getByLabel('Skriv dit navn').fill('Far'); await button(far, 'Det er mig').click();
   await druk(far).getByText('Mor anbefaler den', { exact: true }).waitFor(); a.equal(await druk(far).getByText('Fjern').count(), 0, 'only the one who added it can remove it');

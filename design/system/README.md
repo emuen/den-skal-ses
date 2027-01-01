@@ -40,3 +40,6 @@ Danish, short, as you would say it at home: "Far anbefaler den", "Ida og Oscar v
 | [Answers](components/Answers/README.md) | Hats when you have seen it, "Vil se den" when you haven't |
 | [Button](components/Button/README.md) | Main button, ordinary button, quiet button |
 | [Sheet](components/Sheet/README.md) | Everything that opens on top |
+
+## Outside the app
+A link to the app shows a square poster in Messenger: green, the name in paper-coloured slab type with the gold hat on it, the "Vil se den!" strip, and a paper foot with five hats. `design/share-card.js` makes it from `design/share-card.html`. A link to a title shows that title's own poster.
