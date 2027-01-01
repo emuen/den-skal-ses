@@ -123,15 +123,14 @@
   }
   /* The first service that streams a title, in the corner of its card; all of them stand on the page about the title. Asked for
      when the card comes near the screen, and kept between redraws like the posters. Without an answer the corner is empty. */
-  const streams = new Map(), facts = new Map();   // facts: also for "Fortæl familien", which can't wait for them
+  const streams = new Map();
   const near = new IntersectionObserver(seen => seen.filter(x => x.isIntersecting).forEach(x => { near.unobserve(x.target); x.target.fill(); }), { rootMargin: '600px' });
   function streamsOn(t) {
     if (streams.has(t.id)) return streams.get(t.id);
     const line = h('p', { className: 'streams' });
     line.fill = async () => {
       try {
-        facts.set(t.id, await theCatalog().about(t));
-        const places = L.streaming(facts.get(t.id).where);
+        const places = L.streaming((await theCatalog().about(t)).where);
         if (places.length) line.textContent = 'Streames på ' + places[0] + (places.length > 1 ? ' m.fl.' : '');
       } catch (e) { streams.delete(t.id); }
     };
@@ -336,7 +335,8 @@
     return navigator.clipboard.writeText(what.url).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', what.url));
   }
   const invite = () => send({ title: 'Den skal ses', text: 'Vores fælles liste over film og serier', url: link() });
-  const tell = t => send({ title: t.title, text: L.shareText(t, facts.get(t.id)), url: L.shareLink(window.DSS_CONFIG.relay, /\/beta\/[^/]*$/.test(location.pathname), s.code, t.id) });
+  /* Only the link: everything worth saying is on the card Messenger makes of it. */
+  const tell = t => send({ title: t.title, url: L.shareLink(window.DSS_CONFIG.relay, /\/beta\/[^/]*$/.test(location.pathname), s.code, t.id) });
   function familySheet() {
     const d = sheet('Familien', {}, h('div', { className: 'stack' },
       h('p', {}, 'Alle med linket kan se listen og stemme. Del det kun med familien.'),

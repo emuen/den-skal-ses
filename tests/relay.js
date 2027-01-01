@@ -64,11 +64,11 @@ test('a series in production, and a title without poster or services', async t =
   const c = await card(t, { name: 'Matador', genres: genres('Drama') }, '/del/' + FAMILY + '/tv_3');
   a.equal(c.og.title, 'Matador · Drama'); a.equal(c.og.image, undefined); a.equal(c.to, 'https://emuen.github.io/den-skal-ses/#familie=' + FAMILY + '&film=tv_3');
 });
-test('the card says the same as the text sent with the link', async t => {
+test('the card names the same service as the app', async t => {
   for (const dk of [{ flatrate: at('Viaplay', 'Netflix', 'Netflix Standard with Ads') }, { flatrate: at('Netflix Standard with Ads', 'Netflix') }, { free: at('DRTV'), ads: at('DRTV') }, { flatrate: at('DRTV'), free: at('DRTV') }, { rent: at('Apple TV') }, {}]) {
-    const title = { title: 'X', genres: genres('Drama', 'Krimi', 'Komedie'), ...DK(dk) };
+    const title = { title: 'X', ...DK(dk) }, places = L.streaming(L.fromDetails(title).where);
     const c = await card(t, title, '/del/' + FAMILY + '/movie_1');
-    a.equal(c.og.title, L.shareText({ title: 'X' }, L.fromDetails(title)));
+    a.equal(c.og.title, 'X' + (places.length ? ' på ' + places[0] + (places.length > 1 ? ' m.fl.' : '') : ''));
   }
 });
 test('text from outside can not become markup on the card', async t => {
