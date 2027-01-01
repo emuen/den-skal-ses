@@ -16,6 +16,9 @@ body { font: 400 16px/1.4 Franklin, system-ui, sans-serif; color: var(--text); m
 button, input, select { font: inherit; color: inherit; border-radius: 0; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* These two stand on ink or float over any card, where a green ring would be lost. */
+.add:focus-visible { box-shadow: 0 0 0 9px var(--ground); }
+#toast button:focus-visible { outline-color: var(--want); outline-offset: 0; }
 a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 h1, h2, .say, .strip { font-family: Slab, Rockwell, serif; font-weight: 400; }
 .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }

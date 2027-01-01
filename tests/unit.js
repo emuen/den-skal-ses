@@ -109,3 +109,11 @@ test('stored and read back unchanged', () => {
   a.deepEqual(L.plain(L.fields(v)), v); a.deepEqual(L.plain({ votes: { mapValue: {} } }), { votes: {} }); a.deepEqual(L.plain(undefined), {});
   a.deepEqual(L.fields({ a: 'x', n: -1, m: { k: 2 } }), { a: { stringValue: 'x' }, n: { integerValue: '-1' }, m: { mapValue: { fields: { k: { integerValue: '2' } } } } });
 });
+test('every text colour can be read on what it stands on', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../style.css'), 'utf8');
+  const colour = name => { const v = css.match(new RegExp('--' + name + ': ([^;]+);'))[1], role = v.match(/^var\(--(.+)\)$/); return role ? colour(role[1]) : v.length === 4 ? v.replace(/\w/g, '$&$&') : v; };
+  const light = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (x, y) => { const [hi, lo] = [light(colour(x)), light(colour(y))].sort((p, q) => q - p); return (hi + 0.05) / (lo + 0.05); };
+  for (const [text, on] of [['on-strong', 'recommended'], ['on-strong', 'split'], ['text', 'loved'], ['text', 'want'], ['text', 'ground'], ['text', 'card'], ['ground', 'text'], ['want', 'text'], ['ground', 'recommended'], ['focus', 'ground'], ['focus', 'card']])
+    a.ok(contrast(text, on) >= 4.5, text + ' on ' + on + ' is only ' + contrast(text, on).toFixed(2));
+});

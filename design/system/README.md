@@ -13,6 +13,7 @@ A family's film list that looks like a printed cinema poster: heavy wood-type le
 Two lists, in `tokens.json`: the palette (one value per colour) and the roles (what a colour is for).
 - Each strong colour has one job: green is recommended, gold is a lot of support, wood is "vil se den". Split opinions are ink: neither good nor bad. There is no red: people read it as a warning, and the app never warns against a title. Ink is also for text, lines and ordinary buttons.
 - Colour never stands alone: the words always say the same.
+- Text has at least 4.5:1 against what it stands on (WCAG AA). White never stands on gold or wood, only ink does. The unit tests measure it.
 - Green and gold never carry small, thin text: at least 15 px, semi-bold.
 
 ## Type
