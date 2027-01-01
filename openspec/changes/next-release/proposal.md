@@ -12,3 +12,5 @@ First feedback from the family, 1 January 2027: well received, but they were uns
 ## Not settled
 
 The owner tried green for recommended and mustard for split on beta (1 January 2027) and turned it down: "det fungerer heller ikke". A new look is being found on the mood board (round 4). Don't go live with the colours as they are on beta, and don't publish the rules change before he has chosen.
+
+Chosen so far on the mood board (1 January 2027): strong, saturated colours, never muted ones. Big posters and orange light ("Premiereaften") mixed with the family's hats instead of stars ("Hattehylden"): everybody has a hat and a colour of their own. Hats only, no characters. A light ground. Three blends are waiting for his choice in round 6.
