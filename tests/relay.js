@@ -24,7 +24,7 @@ test('the English description', async t => { const { ask, asked } = await setup(
 test('everything about one title, in one question', async t => {
   const { ask, asked } = await setup(t); a.equal((await ask('/title?id=movie_5')).status, 200);
   const u = new URL(asked[1].url); a.equal(u.pathname, '/3/movie/5');
-  a.deepEqual(Object.fromEntries(u.searchParams), { language: 'da-DK', append_to_response: 'credits,videos,watch/providers,external_ids', include_video_language: 'da,en,sv,no', api_key: KEY });
+  a.deepEqual(Object.fromEntries(u.searchParams), { language: 'da-DK', append_to_response: 'credits,watch/providers,external_ids', api_key: KEY });
 });
 test('the long token goes in a header', async t => { const { ask, asked } = await setup(t); await ask('/search?q=x', { env: { TMDB_KEY: ' ' + TOKEN + '\n' } }); a.equal(asked[1].headers.Authorization, 'Bearer ' + TOKEN); a.ok(!asked[1].url.includes(TOKEN)); });
 test('strangers get nothing, and TMDB is not even asked', async t => {

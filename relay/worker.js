@@ -18,8 +18,8 @@ function question(url) {
   const text = (url.searchParams.get('q') || '').trim(), id = /^(movie|tv)_(\d{1,10})$/.exec(url.searchParams.get('id') || '');
   if (url.pathname === '/search' && text && text.length <= 100) return '/search/multi?' + new URLSearchParams({ query: text, language: 'da-DK', include_adult: 'false' });
   if (url.pathname === '/english' && id) return '/' + id[1] + '/' + id[2] + '?language=en-US';
-  /* Everything the sheet about a title shows, in one go. Trailers in Danish are rare, so the languages we understand are asked for. */
-  if (url.pathname === '/title' && id) return '/' + id[1] + '/' + id[2] + '?' + new URLSearchParams({ language: 'da-DK', append_to_response: 'credits,videos,watch/providers,external_ids', include_video_language: 'da,en,sv,no' });
+  /* Everything the sheet about a title shows, in one go. */
+  if (url.pathname === '/title' && id) return '/' + id[1] + '/' + id[2] + '?' + new URLSearchParams({ language: 'da-DK', append_to_response: 'credits,watch/providers,external_ids' });
   return null;
 }
 export default {

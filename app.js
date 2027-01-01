@@ -93,12 +93,31 @@
     img.addEventListener('error', () => { const b = blank(); posters.set(key, b); img.replaceWith(b); });
     posters.set(key, img); return img;
   }
+  /* A star is drawn, not typed, so it looks the same on every phone. */
+  function star(filled) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'star' + (filled ? ' filled' : '')); svg.setAttribute('aria-hidden', 'true');
+    shape.setAttribute('d', 'M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.9l-6.6 3.9 1.8-7.3L1.5 9.6 9 9z'); svg.append(shape);
+    return svg;
+  }
+  const FIVE = [1, 2, 3, 4, 5];
+  function rating(r) {
+    return h('li', {}, r.name + ' ', r.stars ? h('span', { className: 'stars', role: 'img', 'aria-label': r.stars + ' af 5 stjerner' }, FIVE.map(n => star(n <= r.stars))) : 'fandt den ikke god');
+  }
+  /* Seen it: one to five stars. Not seen it: "Vil se den", which is no longer offered to somebody who has. */
+  function answers(t, mine) {
+    const given = L.starsOf(mine);
+    return h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title },
+      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : 'Set den?'),
+        h('div', { className: 'give' }, FIVE.map(n => h('button', { id: 'star' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' stjerne' : ' stjerner'), 'aria-pressed': String(n === given), onclick: () => vote(t, L.starred(n)) }, star(n <= given))))),
+      (!mine || mine === L.WANT) && h('button', { className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT) }, 'Vil se den'));
+  }
   function card(t) {
     const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me);
     const fresh = s.strips && want && s.strips[t.id] !== want;   // stuck on once, not at every redraw
-    const button = (value, cls, text) => h('button', { className: 'answer ' + cls, 'aria-pressed': String(mine === value), id: cls + '-' + t.id, onclick: () => vote(t, value) }, text);
     return h('li', { className: 'card', id: t.id },
-      h('div', { className: 'verdict' + (v.split ? ' split' : '') }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail)),
+      h('div', { className: 'verdict' + (v.split ? ' split' : '') }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail),
+        v.ratings.length > 0 && h('ul', { className: 'ratings' }, v.ratings.map(rating))),
       h('div', { className: 'film' }, poster(t, 'w185'),
         h('div', {},
           h('h2', {}, t.title),
@@ -106,7 +125,7 @@
           t.overview && h('p', { className: 'about' }, t.overview),
           h('button', { className: 'more', id: 'more-' + t.id, 'aria-label': 'Mere om ' + t.title, onclick: () => titleSheet(t) }, 'Mere om ' + (t.type === 'tv' ? 'serien' : 'filmen')))),
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
-      !own && h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title }, button(L.WANT, 'want', 'Vil se den'), button(L.LIKE, 'yes', 'Anbefaler'), button(L.DISLIKE, 'no', 'Ikke god')),
+      !own && answers(t, mine),
       h('div', { className: 'foot' },
         h('a', { href: L.justwatch(t), target: '_blank', rel: 'noopener', 'aria-label': 'Hvor kan den ses? ' + t.title + ' på JustWatch' }, 'Hvor kan den ses?'),
         own ? h('button', { className: 'quiet', 'aria-label': 'Fjern ' + t.title + ' for alle', onclick: () => remove(t) }, 'Fjern')
@@ -210,16 +229,12 @@
     body.replaceChildren(titleFacts(t, more), ...(more ? [] : [h('p', { className: 'info', role: 'status' }, 'Resten kan ikke hentes lige nu. Prøv igen om lidt.')]), whereToSee(t, more), ...(more ? [whoIsIn(t, more)] : []));
   }
   function titleFacts(t, more) {
-    const m = more || {}, overview = t.overview || m.overview, stage = h('div', { className: 'stage' });
-    const picture = m.picture && h('img', { alt: '', src: C.picture(m.picture), onerror: e => e.target.remove() });
-    const play = m.trailer && h('button', { className: 'main', onclick: () => stage.replaceChildren(player(t, m.trailer), h('p', { className: 'source' }, outside('https://www.youtube.com/watch?v=' + m.trailer, 'Vil den ikke spille? Se den på YouTube'))) }, 'Se traileren');
-    stage.append(...[picture, play].filter(Boolean));
-    return h('div', { className: 'stack' }, stage.childNodes.length > 0 && stage,
+    const m = more || {}, overview = t.overview || m.overview;
+    const picture = m.picture && h('img', { className: 'picture', alt: '', src: C.picture(m.picture), onerror: e => e.target.remove() });
+    return h('div', { className: 'stack' }, picture,
       h('p', { className: 'facts' }, [kind(t), m.length, (m.genres || []).join(', ')].filter(Boolean).join(' · ')),
       overview && h('p', {}, overview));
   }
-  /* YouTube refuses to play unless it is told which site asks. It gets the site's name only, never the family's link. */
-  const player = (t, key) => h('iframe', { title: 'Trailer: ' + t.title, allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowFullscreen: true, referrerPolicy: 'strict-origin-when-cross-origin', src: 'https://www.youtube-nocookie.com/embed/' + key + '?autoplay=1&playsinline=1&rel=0&hl=da' });
   const pairs = rows => h('dl', {}, rows.map(([name, value]) => h('div', {}, h('dt', {}, name), h('dd', {}, value))));
   function whereToSee(t, more) {
     const where = more ? more.where : [];
@@ -257,10 +272,10 @@
         b.disabled = true;
         if (back) { d.close(); return show(t.id); }
         const at = now(), details = await catalog.complete(t);
-        const full = Object.assign({}, details, { by: at.person, at: Date.now(), votes: { [at.person]: L.LIKE } });
+        const full = Object.assign({}, details, { by: at.person, at: Date.now(), votes: { [at.person]: L.RECOMMENDS } });
         let failed = await change(at, adding(full), store => store.add(full));
         /* Somebody else got there first: then this counts as recommending theirs. */
-        if (failed === 'exists') failed = await answer(at, t.id, L.LIKE);
+        if (failed === 'exists') failed = await answer(at, t.id, L.RECOMMENDS);
         if (failed) { b.disabled = false; return; }
         d.close(); s.type = ''; s.sort = 'new'; draw(); scrollTo(0, 0); toast(t.title + ' er på listen.');
       } }, back ? 'Vis igen' : on() ? 'På listen' : 'Tilføj');

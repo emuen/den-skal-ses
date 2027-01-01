@@ -1,7 +1,11 @@
 /* The rules of the list, without screen or network, so they can be tested on their own. */
 "use strict";
 (function (root) {
-  const LIKE = 1, DISLIKE = -1, WANT = 2;
+  /* What one person can have said about a title. Stars are stored as 11 to 15, so they can't be mistaken for the others.
+     NOT_GOOD is from before the stars: it can't be given any more, but what somebody said stays until they say something else. */
+  const RECOMMENDS = 1, WANT = 2, NOT_GOOD = -1, STARS = 10;
+  const starred = stars => STARS + stars;
+  const starsOf = vote => (vote > STARS ? vote - STARS : 0);
 
   const random = n => {
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', out = [];
@@ -11,7 +15,7 @@
   const newCode = () => random(22), newPerson = () => 'p' + random(10);
   const codeFrom = hash => (/[#&]familie=([A-Za-z0-9]{22})(?=&|$)/.exec(hash || '') || [])[1] || '';
 
-  /* One answer per person: "vil se den" goes away by itself when you have seen it and say what you think. Tapping the
+  /* One answer per person: "vil se den" goes away by itself when you have seen it and give it stars. Tapping the
      answer you already gave takes it back. */
   const nextVote = (now, tapped) => (now === tapped ? 0 : tapped);
   const withVote = (title, person, vote) => {
@@ -19,37 +23,38 @@
     if (vote) votes[person] = vote; else delete votes[person];
     return Object.assign({}, title, { votes });
   };
-  const count = (title, vote) => Object.values(votesOf(title)).filter(v => v === vote).length;
-  const score = title => count(title, LIKE) - count(title, DISLIKE);
+  /* How much the family likes it. Three stars count neither for nor against; a recommendation is worth five. */
+  const worth = vote => (starsOf(vote) ? starsOf(vote) - 3 : { [RECOMMENDS]: 2, [NOT_GOOD]: -1 }[vote] || 0);
+  const score = title => Object.values(votesOf(title)).reduce((sum, vote) => sum + worth(vote), 0);
 
   function arrange(titles, type, sort) {
     const newest = (a, b) => b.at - a.at;
     return titles.filter(t => !type || t.type === type)
-      .sort(sort === 'best' ? (a, b) => score(b) - score(a) || count(b, LIKE) - count(a, LIKE) || newest(a, b) : newest);
+      .sort(sort === 'best' ? (a, b) => score(b) - score(a) || newest(a, b) : newest);
   }
   /* Whoever put a title on the list stands by it: that recommendation can't be taken back, only the whole title removed. */
-  const votesOf = title => Object.assign({}, title.votes, title.by ? { [title.by]: LIKE } : {});
+  const votesOf = title => Object.assign({}, title.votes, title.by ? { [title.by]: RECOMMENDS } : {});
   const list = who => (who.length < 2 ? who.join('') : who.slice(0, -1).join(', ') + ' og ' + who.at(-1));
-  /* "Du, Mor og Ida": the people behind one kind of vote, you first. */
-  function people(title, vote, members, me, you) {
+  /* The people who have said something, you first, then by name. */
+  function voters(title, members, me, said) {
     const votes = votesOf(title);
-    return Object.keys(votes).filter(p => votes[p] === vote)
+    return Object.keys(votes).filter(p => said(votes[p]))
       .sort((a, b) => (b === me) - (a === me) || nameOf(members, a).localeCompare(nameOf(members, b), 'da'))
-      .map(p => (p === me ? you : nameOf(members, p)));
+      .map(p => ({ name: p === me ? 'du' : nameOf(members, p), vote: votes[p] }));
   }
+  const people = (title, vote, members, me) => voters(title, members, me, v => v === vote).map(p => p.name);
   const nameOf = (members, p) => (members[p] && members[p].name) || 'en i familien';
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 
-  /* What the family thinks, in words. One recommendation is enough for full strength; the colour changes only when
-     somebody has seen it and disagrees. "Vil se den" never touches the verdict. */
+  /* What the family thinks. One recommendation is enough for full strength; the colour changes only when somebody has seen it
+     and didn't like it (one or two stars). "Vil se den" never touches the verdict. Stars are always shown with who gave them. */
   function verdict(title, members, me) {
-    const yes = people(title, LIKE, members, me, 'du'), no = people(title, DISLIKE, members, me, 'dig'), everyone = Object.keys(members).length;
-    const line = capital(list(yes)) + ' anbefaler den';
-    if (no.length) return { split: true, text: 'Delte meninger', detail: line + '. Ikke noget for ' + list(no) + '.' };
-    if (yes.length > 2 && yes.length >= everyone) return { split: false, text: 'Alle anbefaler den', detail: '' };
-    return { split: false, text: yes.length > 3 ? yes.length + ' anbefaler den' : line, detail: '' };
+    const yes = people(title, RECOMMENDS, members, me), line = (yes.length > 3 ? yes.length : capital(list(yes))) + ' anbefaler den';
+    const ratings = voters(title, members, me, v => starsOf(v) || v === NOT_GOOD).map(p => ({ name: capital(p.name), stars: starsOf(p.vote) }));
+    const split = ratings.some(r => r.stars < 3);
+    return { split, text: split ? 'Delte meninger' : line, detail: split ? line + '.' : '', ratings };
   }
-  const interest = (title, members, me) => { const who = people(title, WANT, members, me, 'du'); return who.length ? capital(list(who)) + ' vil se den!' : ''; };
+  const interest = (title, members, me) => { const who = people(title, WANT, members, me); return who.length ? capital(list(who)) + ' vil se den!' : ''; };
 
   /* The answer to the one who recommended: who wants to see it, that you haven't been told about yet. */
   function news(titles, members, me, told) {
@@ -75,12 +80,6 @@
   }
 
   /* What TMDB knows about one title, cut down to what the sheet about it shows. Anything may be missing. */
-  const LANGUAGES = ['da', 'en'];   // the trailer we would rather have, best first
-  function trailerOf(videos) {
-    const rank = v => { const i = LANGUAGES.indexOf(v.iso_639_1); return (i < 0 ? LANGUAGES.length : i) * 2 + (v.official ? 0 : 1); };
-    const usable = videos.filter(v => v.site === 'YouTube' && v.type === 'Trailer' && /^[\w-]{6,20}$/.test(v.key));
-    return usable.length ? usable.sort((a, b) => rank(a) - rank(b))[0].key : '';
-  }
   /* "Netflix" and "Netflix Standard with Ads" are the same place to a family, so only the first is said. */
   function servicesOf(...lists) {
     const names = [...new Set(lists.flatMap(l => l || []).map(p => p.provider_name).filter(Boolean))];
@@ -99,7 +98,6 @@
     return {
       overview: r.overview || '', picture: r.backdrop_path || '', genres: names(r.genres),
       length: [lengthOf(r.runtime || 0), ...series].filter(Boolean).join(' · '),
-      trailer: trailerOf((r.videos || {}).results || []),
       directors: names((credits.crew || []).filter(p => p.job === 'Director')), creators: names(r.created_by),
       cast: (credits.cast || []).slice(0, 5).map(p => ({ name: p.name, role: p.character || '' })),
       where: [['Streaming', servicesOf(places.flatrate)], ['Gratis', servicesOf(places.free, places.ads)], ['Leje', servicesOf(places.rent)], ['Køb', servicesOf(places.buy)]].filter(([, x]) => x.length),
@@ -134,6 +132,6 @@
     return plain((v.mapValue || {}).fields);
   }
 
-  const api = { LIKE, DISLIKE, WANT, newCode, newPerson, codeFrom, nextVote, withVote, count, score, arrange, verdict, interest, news, justwatch, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
+  const api = { RECOMMENDS, WANT, starred, starsOf, newCode, newPerson, codeFrom, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);

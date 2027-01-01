@@ -1,7 +1,8 @@
 # Answers
 
-Three equal answers under a title: **Vil se den**, **Anbefaler**, **Ikke god**.
+What you can say about a title somebody else has recommended. Whoever recommended it has none: they have already said it.
 
-- One answer per person. Saying what you think takes the place of "Vil se den". Tapping your answer again takes it back.
-- Yours is filled with the colour of its meaning: wood, red or green. The others are ink outlines.
-- Always side by side, at least 48 px high, also on the smallest phones.
+- **Seen it:** "Set den?" and five stars. They fill with ink up to the one you tap, and the line says "Du gav". Tapping the same star again takes it back.
+- **Not seen it:** **Vil se den**, an ordinary button across the card, filled with wood when it is yours. It is gone once you have given stars.
+- One answer per person: stars take the place of "Vil se den".
+- Stars are drawn, never typed as a character. Each has at least 44 x 48 px to tap. On the smallest phones they stand under the words.

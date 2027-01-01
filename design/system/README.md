@@ -6,7 +6,7 @@ A family's film list that looks like a printed cinema poster: heavy wood-type le
 - **The verdict is read first.** Colour says it, the words confirm it. Nothing else on a card may compete with it.
 - **One recommendation is enough.** Most titles have one recommendation and nothing else, because nobody else has seen them yet. That is a finished, full-strength state. Never show it as waiting, faded, empty or incomplete.
 - **Somebody close to you likes it.** So the app never says "skip it", also when opinions are split.
-- **Reactions come from people.** Names, not percentages or bare numbers.
+- **Reactions come from people.** Stars always stand with the name of who gave them, never as an average.
 - **Earn the right to be different.** A component or colour is reused until there is a reason not to. All sheets, all buttons and all titles behave the same.
 
 ## Colours
@@ -28,7 +28,7 @@ Two lists, in `tokens.json`: the palette (one value per colour) and the roles (w
 A new strip is stuck on, once, in under a quarter of a second. A sheet comes up from the bottom in 0.3 seconds and goes down in 0.22. Nothing else moves. Nothing moves for people who have asked for less motion.
 
 ## Voice
-Danish, short, as you would say it at home: "Far anbefaler den", "Ida og Oscar vil se den!", "Ikke noget for dig". You are "du", and always named first.
+Danish, short, as you would say it at home: "Far anbefaler den", "Ida og Oscar vil se den!", "Delte meninger". You are "du", and always named first.
 
 ## Components
 | Name | What it is |
@@ -36,6 +36,6 @@ Danish, short, as you would say it at home: "Far anbefaler den", "Ida og Oscar v
 | [Card](components/Card/README.md) | One title on the list |
 | [Verdict](components/Verdict/README.md) | The coloured top of a card |
 | [Strip](components/Strip/README.md) | Who wants to see it, stuck on the card |
-| [Answers](components/Answers/README.md) | The three answers you can give |
+| [Answers](components/Answers/README.md) | Stars when you have seen it, "Vil se den" when you haven't |
 | [Button](components/Button/README.md) | Main button, ordinary button, quiet button |
 | [Sheet](components/Sheet/README.md) | Everything that opens on top |

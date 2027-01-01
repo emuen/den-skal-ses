@@ -15,42 +15,40 @@ test('the code is read from the link, and only a whole one', () => {
   a.equal(L.codeFrom('#familie=' + c), c); a.equal(L.codeFrom('#x=1&familie=' + c + '&y=2'), c);
   a.equal(L.codeFrom('#familie=' + c.slice(1)), ''); a.equal(L.codeFrom('#familie=' + c + 'x'), ''); a.equal(L.codeFrom(''), ''); a.equal(L.codeFrom(undefined), '');
 });
-test('a tap votes, the other thumb changes it, the same thumb takes it back', () => {
-  a.equal(L.nextVote(0, 1), 1); a.equal(L.nextVote(1, -1), -1); a.equal(L.nextVote(1, 1), 0); a.equal(L.nextVote(-1, -1), 0); a.equal(L.nextVote(2, 1), 1, 'an opinion replaces "vil se den"'); a.equal(L.nextVote(2, 2), 0);
+test('a tap answers, another answer takes its place, the same one takes it back', () => {
+  a.equal(L.nextVote(0, L.starred(4)), 14); a.equal(L.nextVote(14, L.starred(2)), 12); a.equal(L.nextVote(14, 14), 0); a.equal(L.nextVote(L.WANT, 15), 15, 'stars replace "vil se den"'); a.equal(L.nextVote(2, 2), 0);
+  a.deepEqual([1, 2, -1, 0, 11, 15].map(L.starsOf), [0, 0, 0, 0, 1, 5]);
 });
 test('a vote touches only your own', () => {
   const t = T('movie_1', 1, { p1: 1, p2: -1 });
   a.deepEqual(L.withVote(t, 'p3', 1).votes, { p1: 1, p2: -1, p3: 1 }); a.deepEqual(L.withVote(t, 'p1', 0).votes, { p2: -1 });
   a.deepEqual(t.votes, { p1: 1, p2: -1 }); a.deepEqual(L.withVote({ id: 'x' }, 'p1', -1), { id: 'x', votes: { p1: -1 } });
 });
-test('counting', () => {
-  const t = T('movie_1', 1, { p1: 1, p2: 1, p3: -1 });
-  a.equal(L.count(t, 1), 2); a.equal(L.count(t, -1), 1); a.equal(L.score(t), 1); a.equal(L.count({}, 1), 0);
-});
 test('order and filter', () => {
-  const ids = (...x) => L.arrange(...x).map(t => t.id);
-  const all = [T('a', 1, { p1: 1, p2: 1 }), T('b', 3, { p1: -1 }), T('c', 2, { p1: 1 }, 'tv'), T('d', 4, { p1: 1, p2: 1, p3: -1 })];
-  a.deepEqual(ids(all, '', 'new'), ['d', 'b', 'c', 'a']); a.deepEqual(ids(all, 'tv', 'new'), ['c']);
-  a.deepEqual(ids(all, '', 'best'), ['a', 'd', 'c', 'b']);
-  a.deepEqual(ids([T('a', 1, { p1: 1 }), T('b', 2, { p1: 1 })], '', 'best'), ['b', 'a']); a.deepEqual(all.map(t => t.id), ['a', 'b', 'c', 'd']);
+  const ids = (...x) => L.arrange(...x).map(t => t.id), by = (id, at, votes, type) => Object.assign(T(id, at, votes, type), { by: 'p1' });
+  const all = [by('a', 1, { p2: 15 }), by('b', 3, { p2: 11 }), by('c', 2, {}, 'tv'), by('d', 4, { p2: 14, p3: 12 }), by('e', 5, { p2: 2, p3: 2 })];
+  a.deepEqual(ids(all, '', 'new'), ['e', 'd', 'b', 'c', 'a']); a.deepEqual(ids(all, 'tv', 'new'), ['c']);
+  a.deepEqual(ids(all, '', 'best'), ['a', 'e', 'd', 'c', 'b'], 'only one or two stars pull down, and wishes count for nothing'); a.equal(L.score(all[1]), 0);
+  a.equal(L.score(by('x', 1, { p2: -1, p3: 1 })), 3, 'answers from before the stars still count');
 });
 const V = (votes, by, me, members) => L.verdict({ id: 'x', by, votes }, members || M, me);
 test('one recommendation is said at full strength, whoever else has answered or not', () => {
-  a.deepEqual(V({ p2: 1 }, 'p2', 'p1'), { split: false, text: 'Far anbefaler den', detail: '' });
-  a.equal(V({ p2: 1 }, 'p2', 'p2').text, 'Du anbefaler den'); a.equal(V({ p2: 1, p1: 2, p3: 2 }, 'p2', 'p4').text, 'Far anbefaler den', 'interest never changes the verdict');
-  a.equal(V({ p2: 1, p1: 1 }, 'p2', 'p3').text, 'Far og Mor anbefaler den'); a.equal(V({ p2: 1, p1: 1, p4: 1 }, 'p2', 'p1').text, 'Du, Far og Åse anbefaler den');
+  a.deepEqual(V({ p2: 1 }, 'p2', 'p1'), { split: false, text: 'Far anbefaler den', detail: '', ratings: [] });
+  a.equal(V({ p2: 1 }, 'p2', 'p2').text, 'Du anbefaler den'); a.deepEqual(V({ p2: 1, p1: 2, p3: 2 }, 'p2', 'p4'), V({ p2: 1 }, 'p2', 'p4'), 'interest never changes the verdict');
+  a.equal(V({ p2: 1, p1: 1 }, 'p2', 'p3').text, 'Far og Mor anbefaler den', 'two who added it at the same moment');
+  a.equal(V({ p1: 1, p2: 1, p3: 1, p4: 1 }, 'p1', '').text, '4 anbefaler den');
 });
-test('everybody, many, and two in a family of two', () => {
-  a.equal(V({ p1: 1, p2: 1, p3: 1, p4: 1 }, 'p1', 'p1').text, 'Alle anbefaler den');
-  const big = Object.assign({ p5: { name: 'Bo' } }, M); a.equal(V({ p1: 1, p2: 1, p3: 1, p4: 1 }, 'p1', '', big).text, '4 anbefaler den');
-  a.equal(V({ p1: 1, p2: 1 }, 'p1', 'p1', { p1: M.p1, p2: M.p2 }).text, 'Du og Far anbefaler den');
+test('stars are shown with who gave them, you first', () => {
+  a.deepEqual(V({ p1: 15, p3: 13, p4: 14 }, 'p2', 'p3'), { split: false, text: 'Far anbefaler den', detail: '', ratings: [{ name: 'Du', stars: 3 }, { name: 'Mor', stars: 5 }, { name: 'Åse', stars: 4 }] });
+  a.deepEqual(V({ gone: 14 }, 'p2', 'p1').ratings, [{ name: 'En i familien', stars: 4 }]);
 });
-test('split only when somebody has seen it and disagrees', () => {
-  a.deepEqual(V({ p1: 1, p3: -1, p2: 2 }, 'p1', 'p3'), { split: true, text: 'Delte meninger', detail: 'Mor anbefaler den. Ikke noget for dig.' });
-  a.equal(V({ p1: 1, p3: -1, gone: -1 }, 'p1', 'p1').detail, 'Du anbefaler den. Ikke noget for en i familien og Ida.');
+test('split only when somebody has seen it and gives one or two stars', () => {
+  a.deepEqual(V({ p1: 1, p3: 12, p2: 2 }, 'p1', 'p3'), { split: true, text: 'Delte meninger', detail: 'Mor anbefaler den.', ratings: [{ name: 'Du', stars: 2 }] });
+  a.equal(V({ p3: 11 }, 'p1', 'p1').detail, 'Du anbefaler den.'); a.equal(V({ p3: 13 }, 'p1', 'p1').split, false);
+  a.deepEqual(V({ p3: -1 }, 'p1', 'p1').ratings, [{ name: 'Ida', stars: 0 }], '"Ikke god" from before the stars is not lost, nor given a number');
 });
 test('whoever put it on the list always stands by it, also on lists from before', () => {
-  a.equal(V({ p1: -1 }, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(V(undefined, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(L.count({ by: 'p1', votes: {} }, 1), 1);
+  a.equal(V({ p1: -1 }, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(V(undefined, 'p1', 'p2').text, 'Mor anbefaler den'); a.deepEqual(V({ p1: 11 }, 'p1', 'p2').ratings, []);
 });
 test('who wants to see it', () => {
   const I = (votes, me) => L.interest({ by: 'p1', votes }, M, me);
@@ -58,7 +56,7 @@ test('who wants to see it', () => {
   a.equal(L.interest({ by: 'p1', votes: { gone: 2 } }, M, 'p1'), 'En i familien vil se den!');
 });
 test('the one who recommended is told once, about their own titles only', () => {
-  const list = [{ id: 'a', title: 'Klaus', by: 'p2', votes: { p2: 1, p3: 2, p1: 2, p4: 1 } }, { id: 'b', title: 'Druk', by: 'p1', votes: { p3: 2 } }, { id: 'c', title: 'Dune', by: 'p2', votes: {} }];
+  const list = [{ id: 'a', title: 'Klaus', by: 'p2', votes: { p2: 1, p3: 2, p1: 2, p4: 14 } }, { id: 'b', title: 'Druk', by: 'p1', votes: { p3: 2 } }, { id: 'c', title: 'Dune', by: 'p2', votes: {} }];
   a.deepEqual(L.news(list, M, 'p2', []), [{ keys: ['a:p3', 'a:p1'], text: 'Ida og Mor vil se Klaus, som du anbefalede.' }]);
   a.deepEqual(L.news(list, M, 'p2', ['a:p1']).map(n => n.text), ['Ida vil se Klaus, som du anbefalede.']); a.deepEqual(L.news(list, M, 'p2', ['a:p1', 'a:p3']), []);
 });
@@ -75,12 +73,11 @@ test('search hits', () => {
   a.equal(L.fromTmdb({ media_type: 'person', id: 1, name: 'Mads' }), null); a.equal(L.fromTmdb({ media_type: 'movie', id: 1 }), null);
 });
 test('everything about a film, cut down to what is shown', () => {
-  const video = (key, iso_639_1, more) => Object.assign({ site: 'YouTube', type: 'Trailer', key, iso_639_1, official: true }, more), on = (...x) => x.map(provider_name => ({ provider_name }));
+  const on = (...x) => x.map(provider_name => ({ provider_name }));
   const d = L.fromDetails({ overview: 'Om', backdrop_path: '/b.jpg', runtime: 117, genres: [{ name: 'Drama' }], imdb_id: 'tt10288566',
-    videos: { results: [video('svensk1', 'sv'), video('engelsk1', 'en', { official: false }), video('engelsk2', 'en'), video('dansk1', 'da', { type: 'Teaser' }), video('dansk2', 'da', { site: 'Vimeo' })] },
     credits: { crew: [{ name: 'Thomas', job: 'Director' }, { name: 'Tobias', job: 'Writer' }], cast: Array.from({ length: 9 }, (_, i) => ({ name: 'N' + i, character: i ? 'R' + i : '' })) },
     'watch/providers': { results: { US: { flatrate: on('Hulu') }, DK: { flatrate: on('Viaplay', 'Netflix', 'Netflix Standard with Ads'), rent: on('Apple TV'), free: on('DRTV'), ads: on('DRTV') } } } });
-  a.equal(d.trailer, 'engelsk2'); a.equal(d.length, '1 t. 57 min.'); a.deepEqual(d.directors, ['Thomas']); a.equal(d.cast.length, 5); a.deepEqual(d.cast[1], { name: 'N1', role: 'R1' });
+  a.equal(d.length, '1 t. 57 min.'); a.deepEqual(d.directors, ['Thomas']); a.equal(d.cast.length, 5); a.deepEqual(d.cast[1], { name: 'N1', role: 'R1' });
   a.deepEqual(d.where, [['Streaming', ['Viaplay', 'Netflix']], ['Gratis', ['DRTV']], ['Leje', ['Apple TV']]], 'Denmark only, and the same service once');
   a.equal(d.imdb, 'https://www.imdb.com/title/tt10288566/');
 });
@@ -88,8 +85,7 @@ test('everything about a series, and about a title TMDB knows nothing of', () =>
   const d = L.fromDetails({ number_of_seasons: 1, number_of_episodes: 8, status: 'Ended', created_by: [{ name: 'Adam' }], external_ids: { imdb_id: 'tt1526318' } });
   a.equal(d.length, '1 sæson · 8 afsnit · Afsluttet'); a.deepEqual(d.creators, ['Adam']); a.match(d.imdb, /tt1526318/);
   a.equal(L.fromDetails({ runtime: 60, status: 'Released' }).length, '1 t.'); a.equal(L.fromDetails({ imdb_id: 'javascript:1' }).imdb, '');
-  a.equal(L.fromDetails({ videos: { results: [{ site: 'YouTube', type: 'Trailer', key: '"><b>' }] } }).trailer, '');
-  a.deepEqual(L.fromDetails({}), { overview: '', picture: '', genres: [], length: '', trailer: '', directors: [], creators: [], cast: [], where: [], imdb: '' });
+  a.deepEqual(L.fromDetails({}), { overview: '', picture: '', genres: [], length: '', directors: [], creators: [], cast: [], where: [], imdb: '' });
 });
 test('half-typed Danish words are asked both ways', () => {
   a.deepEqual(L.spellings('Kærl'), ['Kærl', 'Kaerl']); a.deepEqual(L.spellings('ÆØÅ æøå'), ['ÆØÅ æøå', 'AeOA aeoa']); a.deepEqual(L.spellings('Amélie'), ['Amélie', 'Amelie']);
