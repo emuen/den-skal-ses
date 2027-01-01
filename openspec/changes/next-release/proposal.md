@@ -8,3 +8,7 @@ First feedback from the family, 1 January 2027: well received, but they were uns
 - In "Mest anbefalet" a recommendation without stars counts as four stars, so five from the recommender comes higher. (list)
 - Recommended is green, "Delte meninger" is mustard yellow. Red is gone from the app. (verdict, look)
 - `firestore.rules` lets whoever put a title on the list give it stars, and nothing less than recommending. Not published yet: the owner has to put it into Firebase before go-live. Until then those stars can only be tried in the demo.
+
+## Not settled
+
+The owner tried green for recommended and mustard for split on beta (1 January 2027) and turned it down: "det fungerer heller ikke". A new look is being found on the mood board (round 4). Don't go live with the colours as they are on beta, and don't publish the rules change before he has chosen.
