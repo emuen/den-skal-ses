@@ -3,7 +3,7 @@
 @font-face { font-family: Franklin; src: url(assets/libre-franklin.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 :root {
   /* The palette: one value per colour */
-  --green: #0e5a4c; --gold: #f0b41c; --wood: #e2b57c; --ink: #2b2019; --paper: #f4ead3; --sheet: #fffaf0; --white: #fff;
+  --green: #0e5a4c; --gold: #f4e185; --wood: #e2b57c; --ink: #2b2019; --paper: #f4ead3; --sheet: #fffaf0; --white: #fff;
   /* The roles: what a colour is for */
   --recommended: var(--green); --loved: var(--gold); --split: var(--ink); --want: var(--wood);
   --text: var(--ink); --ground: var(--paper); --card: var(--sheet); --on-strong: var(--white); --focus: var(--green);
