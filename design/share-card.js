@@ -1,9 +1,13 @@
-/* Makes assets/share-card.png from share-card.html. Run it after a change to the card: node design/share-card.js */
+/* Makes the pictures the app is known by outside itself: the card for a link to it (assets/site-card.png) and its icon
+   (assets/icon-hat.png). Run it after a change to their .html files: node design/share-card.js */
 "use strict";
 const { chromium } = require('playwright-core'), path = require('path');
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox', '--allow-file-access-from-files'] });
-  const page = await browser.newPage({ viewport: { width: 1200, height: 1200 } });
-  await page.goto('file://' + path.join(__dirname, 'share-card.html')); await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(__dirname, '../assets/share-card.png') }); await browser.close();
+  for (const [from, to, size] of [['share-card.html', 'site-card.png', 1200], ['icon.html', 'icon-hat.png', 192]]) {
+    const page = await browser.newPage({ viewport: { width: size, height: size } });
+    await page.goto('file://' + path.join(__dirname, from)); await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: path.join(__dirname, '../assets', to) });
+  }
+  await browser.close();
 })();

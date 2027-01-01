@@ -41,7 +41,7 @@ Checked by: Relay
 - **THEN** they are told that it doesn't fit any family
 
 ### Requirement: A card for the site
-A link to the app SHALL show a card with the app's own poster and "Den skal ses · Familiens film og serier". It SHALL NOT name anybody in the family or any title on the list, because it is the same for everybody. "Inviter med link" SHALL send only the link.
+A link to the app SHALL show a card with the app's own poster and "Familien Rasmussen anbefaler film". It SHALL NOT name any person or any title on the list, because it is the same for everybody. "Inviter med link" SHALL send only the link.
 Checked by: Unit, Browser; how Messenger draws it by eye
 
 #### Scenario: Inviting somebody
