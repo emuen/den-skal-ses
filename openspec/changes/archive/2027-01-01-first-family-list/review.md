@@ -12,6 +12,9 @@ Commit: 7a009d0d201b859d4ef27b7ef9ad147885cbe4a3
 Reviewed: 2027-01-01 · 4 files · Nearly ready: findings 12, 13 and 14 are solved and no new fault was found in the app, but the normal way a title is removed is no longer tested
 Commit: d5785ceeae3b5f22d23f124ae2656aef67093208
 
+Reviewed: 2027-01-01 · 1 files · Ready: finding 15 is solved, the new test fails when "Fjern" stops removing, and nothing new was found
+Commit: 49720b88692eeaec46842680c74fd0ff75489427
+
 ## Findings
 
 ### 1. "Fortryd" after "Fjern" can lose other people's answers
@@ -62,7 +65,7 @@ Commit: d5785ceeae3b5f22d23f124ae2656aef67093208
 - What: 14 lines in app.js are over 200 characters, and several do three or four things, such as `refresh`, which fetches, compares, stores and draws on one line. Findings 2 and 5 sit in exactly such lines, where they are easy to miss.
 - Suggestion: One step per line in `refresh`, `change` and `remove` when they are fixed for the findings above, and move the empty-list text and the filter bar out of `draw` into small functions.
 - Size: small
-- Outcome: open
+- Outcome: backlog M-001
 
 ### 9. An answer waiting to be saved goes to the wrong person if the name is changed
 - Severity: bug
