@@ -102,7 +102,7 @@
   }
   const FIVE = [1, 2, 3, 4, 5];
   function rating(r) {
-    return h('li', {}, r.name + ' ', r.stars ? h('span', { className: 'stars', role: 'img', 'aria-label': r.stars + ' af 5 stjerner' }, FIVE.map(n => star(n <= r.stars))) : 'fandt den ikke god');
+    return h('li', {}, r.name + ' ', h('span', { className: 'stars', role: 'img', 'aria-label': r.stars + ' af 5 stjerner' }, FIVE.map(n => star(n <= r.stars))));
   }
   /* Seen it: one to five stars. Not seen it: "Vil se den", which is no longer offered to somebody who has. */
   function answers(t, mine) {
@@ -110,7 +110,7 @@
     return h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title },
       h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : 'Set den?'),
         h('div', { className: 'give' }, FIVE.map(n => h('button', { id: 'star' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' stjerne' : ' stjerner'), 'aria-pressed': String(n === given), onclick: () => vote(t, L.starred(n)) }, star(n <= given))))),
-      (!mine || mine === L.WANT) && h('button', { className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT) }, 'Vil se den'));
+      !given && h('button', { className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT) }, 'Vil se den'));
   }
   function card(t) {
     const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me);

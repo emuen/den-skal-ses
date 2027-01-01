@@ -29,7 +29,6 @@ test('order and filter', () => {
   const all = [by('a', 1, { p2: 15 }), by('b', 3, { p2: 11 }), by('c', 2, {}, 'tv'), by('d', 4, { p2: 14, p3: 12 }), by('e', 5, { p2: 2, p3: 2 })];
   a.deepEqual(ids(all, '', 'new'), ['e', 'd', 'b', 'c', 'a']); a.deepEqual(ids(all, 'tv', 'new'), ['c']);
   a.deepEqual(ids(all, '', 'best'), ['a', 'e', 'd', 'c', 'b'], 'only one or two stars pull down, and wishes count for nothing'); a.equal(L.score(all[1]), 0);
-  a.equal(L.score(by('x', 1, { p2: -1, p3: 1 })), 3, 'answers from before the stars still count');
 });
 const V = (votes, by, me, members) => L.verdict({ id: 'x', by, votes }, members || M, me);
 test('one recommendation is said at full strength, whoever else has answered or not', () => {
@@ -45,7 +44,7 @@ test('stars are shown with who gave them, you first', () => {
 test('split only when somebody has seen it and gives one or two stars', () => {
   a.deepEqual(V({ p1: 1, p3: 12, p2: 2 }, 'p1', 'p3'), { split: true, text: 'Delte meninger', detail: 'Mor anbefaler den.', ratings: [{ name: 'Du', stars: 2 }] });
   a.equal(V({ p3: 11 }, 'p1', 'p1').detail, 'Du anbefaler den.'); a.equal(V({ p3: 13 }, 'p1', 'p1').split, false);
-  a.deepEqual(V({ p3: -1 }, 'p1', 'p1').ratings, [{ name: 'Ida', stars: 0 }], '"Ikke god" from before the stars is not lost, nor given a number');
+  a.deepEqual(V({ p3: -1 }, 'p1', 'p1'), V({}, 'p1', 'p1'), 'an answer the app no longer knows is no answer');
 });
 test('whoever put it on the list always stands by it, also on lists from before', () => {
   a.equal(V({ p1: -1 }, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(V(undefined, 'p1', 'p2').text, 'Mor anbefaler den'); a.deepEqual(V({ p1: 11 }, 'p1', 'p2').ratings, []);

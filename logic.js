@@ -2,8 +2,8 @@
 "use strict";
 (function (root) {
   /* What one person can have said about a title. Stars are stored as 11 to 15, so they can't be mistaken for the others.
-     NOT_GOOD is from before the stars: it can't be given any more, but what somebody said stays until they say something else. */
-  const RECOMMENDS = 1, WANT = 2, NOT_GOOD = -1, STARS = 10;
+     Anything else stored is no answer. */
+  const RECOMMENDS = 1, WANT = 2, STARS = 10;
   const starred = stars => STARS + stars;
   const starsOf = vote => (vote > STARS ? vote - STARS : 0);
 
@@ -24,7 +24,7 @@
     return Object.assign({}, title, { votes });
   };
   /* How much the family likes it. Three stars count neither for nor against; a recommendation is worth five. */
-  const worth = vote => (starsOf(vote) ? starsOf(vote) - 3 : { [RECOMMENDS]: 2, [NOT_GOOD]: -1 }[vote] || 0);
+  const worth = vote => (starsOf(vote) ? starsOf(vote) - 3 : vote === RECOMMENDS ? 2 : 0);
   const score = title => Object.values(votesOf(title)).reduce((sum, vote) => sum + worth(vote), 0);
 
   function arrange(titles, type, sort) {
@@ -50,7 +50,7 @@
      and didn't like it (one or two stars). "Vil se den" never touches the verdict. Stars are always shown with who gave them. */
   function verdict(title, members, me) {
     const yes = people(title, RECOMMENDS, members, me), line = (yes.length > 3 ? yes.length : capital(list(yes))) + ' anbefaler den';
-    const ratings = voters(title, members, me, v => starsOf(v) || v === NOT_GOOD).map(p => ({ name: capital(p.name), stars: starsOf(p.vote) }));
+    const ratings = voters(title, members, me, starsOf).map(p => ({ name: capital(p.name), stars: starsOf(p.vote) }));
     const split = ratings.some(r => r.stars < 3);
     return { split, text: split ? 'Delte meninger' : line, detail: split ? line + '.' : '', ratings };
   }
