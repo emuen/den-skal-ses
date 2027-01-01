@@ -11,9 +11,9 @@ A family's film list that looks like a printed cinema poster: heavy wood-type le
 
 ## Colours
 Two lists, in `tokens.json`: the palette (one value per colour) and the roles (what a colour is for).
-- Each strong colour has one job: red is recommended, green is split opinions, wood is "vil se den". Ink is for text, lines and ordinary buttons.
+- Each strong colour has one job: green is recommended, mustard is split opinions, wood is "vil se den". There is no red: people read it as a warning, and the app never warns against a title. Ink is for text, lines and ordinary buttons.
 - Colour never stands alone: the words always say the same.
-- Red and green never carry small, thin text: at least 15 px, semi-bold.
+- Green and mustard never carry small, thin text: at least 15 px, semi-bold.
 
 ## Type
 - **Alfa Slab One** for what is said loudly: the app's name, verdicts, strips, film titles, sheet titles and the main button. Never for running text.

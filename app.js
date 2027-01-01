@@ -57,7 +57,7 @@
   const removing = id => withTitles(titles => titles.filter(t => t.id !== id));
 
   const answer = (at, id, v) => change(at, answering(id, at.person, v), store => store.vote(id, at.person, v));
-  const vote = (t, tapped) => answer(now(), t.id, L.nextVote((t.votes || {})[s.me] || 0, tapped));
+  const vote = (t, tapped) => answer(now(), t.id, L.nextVote((t.votes || {})[s.me] || 0, tapped, t.by === s.me));
 
   /* Only whoever put it on the list can take it off, for everybody. It leaves the screen at once but is not removed
      until "Fortryd" has run out, so undoing it can't lose what anybody has answered. Putting the phone away removes it at once; shutting
@@ -104,10 +104,10 @@
   function rating(r) {
     return h('li', {}, r.name + ' ', h('span', { className: 'stars', role: 'img', 'aria-label': r.stars + ' af 5 stjerner' }, FIVE.map(n => star(n <= r.stars))));
   }
-  /* Seen it: one to five stars. Not seen it: "Vil se den", which is no longer offered to somebody who has: they have given
-     stars, or recommend it too because they added it at the same moment as somebody else. */
+  /* Seen it: one to five stars, also from whoever recommends it. Not seen it: "Vil se den", which is no longer offered to
+     somebody who has. */
   function answers(t, mine) {
-    const given = L.starsOf(mine), seen = given > 0 || mine === L.RECOMMENDS;
+    const given = L.starsOf(mine), seen = given > 0 || mine === L.RECOMMENDS || t.by === s.me;
     const give = n => h('button', {
       id: 'star' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' stjerne' : ' stjerner'), 'aria-pressed': String(n === given),
       onclick: () => vote(t, L.starred(n))
@@ -116,7 +116,7 @@
       className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT)
     }, 'Vil se den');
     return h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title },
-      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : seen ? 'Giv stjerner' : 'Set den?'), h('div', { className: 'give' }, FIVE.map(give))),
+      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : seen ? 'Hvor god?' : 'Set den?'), h('div', { className: 'give' }, FIVE.map(give))),
       !seen && want());
   }
   function card(t) {
@@ -132,7 +132,7 @@
           t.overview && h('p', { className: 'about' }, t.overview),
           h('button', { className: 'more', id: 'more-' + t.id, 'aria-label': 'Mere om ' + t.title, onclick: () => titleSheet(t) }, 'Mere om ' + (t.type === 'tv' ? 'serien' : 'filmen')))),
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
-      !own && answers(t, mine),
+      answers(t, mine),
       h('div', { className: 'foot' },
         h('a', { href: L.justwatch(t), target: '_blank', rel: 'noopener', 'aria-label': 'Hvor kan den ses? ' + t.title + ' på JustWatch' }, 'Hvor kan den ses?'),
         own ? h('button', { className: 'quiet', 'aria-label': 'Fjern ' + t.title + ' for alle', onclick: () => remove(t) }, 'Fjern')

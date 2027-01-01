@@ -34,6 +34,7 @@ let aboutIsDown = false;
   const button = (p, name) => p.getByRole('button', { name, exact: true }), shot = (p, n) => p.screenshot({ path: 'tests/out/' + n + '.png' });
   const wide = p => p.evaluate(w => document.documentElement.scrollWidth - w, p.viewportSize().width);   // not innerWidth: a phone zooms out to fit, and it grows along
   const eventually = async (f, want) => { let got; for (let i = 0; i < 40; i++) { got = await f(); if (JSON.stringify(got) === JSON.stringify(want)) return; await new Promise(r => setTimeout(r, 75)); } a.deepEqual(got, want); };
+  const answers = id => Object.fromEntries(Object.entries([...db.docs].find(([n]) => n.endsWith('/' + id))[1].votes.mapValue.fields).map(([p, v]) => [p, v.integerValue]));
 
   // Without the link there is nothing to do; the first one in types a name
   const mor = await phone(); await mor.goto(SITE); await mor.getByText('Listen er kun for familien').waitFor(); a.equal(await mor.getByRole('button').count(), 0);
@@ -49,6 +50,12 @@ let aboutIsDown = false;
   await button(mor, 'Tilføj Druk').click(); const druk = p => p.locator('#movie_580175');
   await druk(mor).getByText('English description.').waitFor(); a.match(await druk(mor).innerText(), /Du anbefaler den[\s\S]*Druk[\s\S]*Film · 2020/);
   a.equal(await druk(mor).getByRole('link').getAttribute('href'), 'https://www.justwatch.com/dk/search?q=Druk');
+
+  // Whoever recommends it can say how good it is, and take the stars back without taking the recommendation back
+  await mor.locator('dialog').waitFor({ state: 'detached' }); await druk(mor).getByText('Hvor god?').waitFor(); a.equal(await mor.locator('#want-movie_580175').count(), 0);
+  await mor.locator('#star4-movie_580175').click(); await druk(mor).getByLabel('4 af 5 stjerner').waitFor(); await druk(mor).getByText('Du anbefaler den', { exact: true }).waitFor();
+  await eventually(async () => Object.values(answers('movie_580175')), ['14']);
+  await mor.locator('#star4-movie_580175').click(); await druk(mor).getByText('Hvor god?').waitFor(); await eventually(async () => Object.values(answers('movie_580175')), ['1']);
 
   // More about it, in a sheet from the bottom that leaves the same way every time
   const sheet = mor.locator('dialog'), gone = () => sheet.waitFor({ state: 'detached' });
@@ -121,7 +128,6 @@ let aboutIsDown = false;
   await mor.evaluate(hash => { location.hash = hash; }, link.slice(link.indexOf('#'))); await button(mor, 'Du er Mor. Åbn familien').waitFor(); await druk(mor).waitFor();
 
   // An answer waiting to be saved stays with whoever gave it, also when somebody else takes the phone
-  const answers = id => Object.fromEntries(Object.entries([...db.docs].find(([n]) => n.endsWith('/' + id))[1].votes.mapValue.fields).map(([p, v]) => [p, v.integerValue]));
   const before = answers('tv_7'), morId = await mor.evaluate(() => Object.entries(localStorage).find(([k]) => k.endsWith(':/me') || k.endsWith('/me'))[1]);
   db.delay = 250; await mor.locator('#star3-tv_7').click(); await mor.locator('#star5-tv_7').click();
   await button(mor, 'Du er Mor. Åbn familien').click(); await button(mor, 'Far').click(); await new Promise(r => setTimeout(r, 1500)); db.delay = 0;

@@ -26,12 +26,13 @@ service cloud.firestore {
           && request.resource.data.by is string
           && okVotes(request.resource.data.votes)
           && request.resource.data.votes.get(request.resource.data.by, 0) == 1;
-        // One update = one person's answer. Never the recommendation itself, never several at once, and never the
-        // answer of whoever put it on the list: they stand by it.
+        // One update = one person's answer. Never the recommendation itself, and never several at once. Whoever put it on
+        // the list recommends it, with or without stars, and can't say anything less.
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
           && okVotes(request.resource.data.votes)
           && request.resource.data.votes.diff(resource.data.votes).affectedKeys().size() <= 1
-          && !request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasAny([resource.data.by]);
+          && (!request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasAny([resource.data.by])
+            || request.resource.data.votes.get(resource.data.by, 0) in [1, 11, 12, 13, 14, 15]);
         allow delete: if true;
       }
     }

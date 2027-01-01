@@ -17,6 +17,7 @@ test('the code is read from the link, and only a whole one', () => {
 });
 test('a tap answers, another answer takes its place, the same one takes it back', () => {
   a.equal(L.nextVote(0, L.starred(4)), 14); a.equal(L.nextVote(14, L.starred(2)), 12); a.equal(L.nextVote(14, 14), 0); a.equal(L.nextVote(L.WANT, 15), 15, 'stars replace "vil se den"'); a.equal(L.nextVote(2, 2), 0);
+  a.equal(L.nextVote(14, 14, true), L.RECOMMENDS, 'whoever recommends it still does without stars'); a.equal(L.nextVote(L.RECOMMENDS, 14, true), 14);
   a.deepEqual([1, 2, -1, 0, 11, 15].map(L.starsOf), [0, 0, 0, 0, 1, 5]);
 });
 test('a vote touches only your own', () => {
@@ -28,7 +29,8 @@ test('order and filter', () => {
   const ids = (...x) => L.arrange(...x).map(t => t.id), by = (id, at, votes, type) => Object.assign(T(id, at, votes, type), { by: 'p1' });
   const all = [by('a', 1, { p2: 15 }), by('b', 3, { p2: 11 }), by('c', 2, {}, 'tv'), by('d', 4, { p2: 14, p3: 12 }), by('e', 5, { p2: 2, p3: 2 })];
   a.deepEqual(ids(all, '', 'new'), ['e', 'd', 'b', 'c', 'a']); a.deepEqual(ids(all, 'tv', 'new'), ['c']);
-  a.deepEqual(ids(all, '', 'best'), ['a', 'e', 'd', 'c', 'b'], 'only one or two stars pull down, and wishes count for nothing'); a.equal(L.score(all[1]), 0);
+  a.deepEqual(ids(all, '', 'best'), ['a', 'e', 'd', 'c', 'b'], 'only one or two stars pull down, and wishes count for nothing'); a.equal(L.score(all[1]), -1);
+  const own = stars => L.score(by('x', 1, stars ? { p1: L.starred(stars) } : {})); a.ok(own(5) > own(0) && own(0) === own(4), 'a recommendation without stars counts as four');
 });
 const V = (votes, by, me, members) => L.verdict({ id: 'x', by, votes }, members || M, me);
 test('one recommendation is said at full strength, whoever else has answered or not', () => {
@@ -47,7 +49,8 @@ test('split only when somebody has seen it and gives one or two stars', () => {
   a.deepEqual(V({ p3: -1 }, 'p1', 'p1'), V({}, 'p1', 'p1'), 'an answer the app no longer knows is no answer');
 });
 test('whoever put it on the list always stands by it, also on lists from before', () => {
-  a.equal(V({ p1: -1 }, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(V(undefined, 'p1', 'p2').text, 'Mor anbefaler den'); a.deepEqual(V({ p1: 11 }, 'p1', 'p2').ratings, []);
+  a.equal(V({ p1: -1 }, 'p1', 'p2').text, 'Mor anbefaler den'); a.equal(V(undefined, 'p1', 'p2').text, 'Mor anbefaler den'); 
+  a.deepEqual(V({ p1: 14, p3: 15 }, 'p1', 'p2'), { split: false, text: 'Mor anbefaler den', detail: '', ratings: [{ name: 'Ida', stars: 5 }, { name: 'Mor', stars: 4 }] }, 'their own stars stand beside the others');
 });
 test('who wants to see it', () => {
   const I = (votes, me) => L.interest({ by: 'p1', votes }, M, me);

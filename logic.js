@@ -16,15 +16,15 @@
   const codeFrom = hash => (/[#&]familie=([A-Za-z0-9]{22})(?=&|$)/.exec(hash || '') || [])[1] || '';
 
   /* One answer per person: "vil se den" goes away by itself when you have seen it and give it stars. Tapping the
-     answer you already gave takes it back. */
-  const nextVote = (now, tapped) => (now === tapped ? 0 : tapped);
+     answer you already gave takes it back. Whoever put the title on the list then still recommends it, only without stars. */
+  const nextVote = (now, tapped, own) => (now !== tapped ? tapped : own ? RECOMMENDS : 0);
   const withVote = (title, person, vote) => {
     const votes = Object.assign({}, title.votes);
     if (vote) votes[person] = vote; else delete votes[person];
     return Object.assign({}, title, { votes });
   };
-  /* How much the family likes it. Three stars count neither for nor against; a recommendation is worth five. */
-  const worth = vote => (starsOf(vote) ? starsOf(vote) - 3 : vote === RECOMMENDS ? 2 : 0);
+  /* How much the family likes it. Three stars count neither for nor against; a recommendation without stars is worth four. */
+  const worth = vote => (starsOf(vote) ? starsOf(vote) - 3 : vote === RECOMMENDS ? 1 : 0);
   const score = title => Object.values(votesOf(title)).reduce((sum, vote) => sum + worth(vote), 0);
 
   function arrange(titles, type, sort) {
@@ -32,13 +32,17 @@
     return titles.filter(t => !type || t.type === type)
       .sort(sort === 'best' ? (a, b) => score(b) - score(a) || newest(a, b) : newest);
   }
-  /* Whoever put a title on the list stands by it: that recommendation can't be taken back, only the whole title removed. */
-  const votesOf = title => Object.assign({}, title.votes, title.by ? { [title.by]: RECOMMENDS } : {});
+  /* Whoever put a title on the list recommends it, with or without stars: they can't say anything less, only remove the title. */
+  function votesOf(title) {
+    const votes = Object.assign({}, title.votes);
+    if (title.by && !starsOf(votes[title.by])) votes[title.by] = RECOMMENDS;
+    return votes;
+  }
   const list = who => (who.length < 2 ? who.join('') : who.slice(0, -1).join(', ') + ' og ' + who.at(-1));
   /* The people who have said something, you first, then by name. */
   function voters(title, members, me, said) {
     const votes = votesOf(title);
-    return Object.keys(votes).filter(p => said(votes[p]))
+    return Object.keys(votes).filter(p => said(votes[p], p))
       .sort((a, b) => (b === me) - (a === me) || nameOf(members, a).localeCompare(nameOf(members, b), 'da'))
       .map(p => ({ name: p === me ? 'du' : nameOf(members, p), vote: votes[p] }));
   }
@@ -49,8 +53,9 @@
   /* What the family thinks. One recommendation is enough for full strength; the colour changes only when somebody has seen it
      and didn't like it (one or two stars). "Vil se den" never touches the verdict. Stars are always shown with who gave them. */
   function verdict(title, members, me) {
-    const yes = people(title, RECOMMENDS, members, me), line = (yes.length > 3 ? yes.length : capital(list(yes))) + ' anbefaler den';
-    const ratings = voters(title, members, me, starsOf).map(p => ({ name: capital(p.name), stars: starsOf(p.vote) }));
+    const yes = voters(title, members, me, (vote, p) => vote === RECOMMENDS || p === title.by).map(p => p.name);
+    const line = (yes.length > 3 ? yes.length : capital(list(yes))) + ' anbefaler den';
+    const ratings = voters(title, members, me, vote => starsOf(vote)).map(p => ({ name: capital(p.name), stars: starsOf(p.vote) }));
     const split = ratings.some(r => r.stars < 3);
     return { split, text: split ? 'Delte meninger' : line, detail: split ? line + '.' : '', ratings };
   }
