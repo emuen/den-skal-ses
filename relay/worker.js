@@ -35,7 +35,7 @@ async function tmdb(ask, env) {
 /* The family's code is in the path, because some phones cut off what comes after ? or # when a link is shared. */
 const SHARED = /^\/del\/(beta\/)?([A-Za-z0-9]{22})\/((?:movie|tv)_\d{1,10})\/?$/;
 const safe = text => String(text).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-/* The same words as on the card in the app (servicesOf and streaming in logic.js, kept in step by tests/relay.js). */
+/* The same service as on the card in the app (servicesOf and streaming in logic.js, kept in step by tests/relay.js). */
 function streamsOn(title) {
   const dk = ((title['watch/providers'] || {}).results || {}).DK || {};
   const services = (...lists) => {
@@ -43,15 +43,17 @@ function streamsOn(title) {
     return names.filter(n => !names.some(other => n !== other && n.startsWith(other + ' ')));
   };
   const places = [...new Set([...services(dk.flatrate), ...services(dk.free, dk.ads)])];
-  return places.length ? 'Streames på ' + places[0] + (places.length > 1 ? ' m.fl.' : '') : '';
+  return places.length ? ' på ' + places[0] + (places.length > 1 ? ' m.fl.' : '') : '';
 }
 function sharedPage(title, app) {
   const name = title.title || title.name || 'Den skal ses';
-  const line = [(title.genres || []).map(g => g.name).filter(Boolean).slice(0, 3).join(', '), streamsOn(title)].filter(Boolean).join(' · ');
+  /* Messenger shows the picture and the title, never the description. So everything stands in the title, what matters
+     most first, because a long one is cut. */
+  const headline = [name + streamsOn(title), (title.genres || []).map(g => g.name).filter(Boolean).slice(0, 2).join(', ')].filter(Boolean).join(' · ');
   const poster = /^\/[\w.-]+$/.test(title.poster_path || '') ? 'https://image.tmdb.org/t/p/w500' + title.poster_path : '';
   const says = (property, content) => (content ? '<meta property="og:' + property + '" content="' + safe(content) + '">' : '');
   return '<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">'
-    + '<title>' + safe(name) + '</title>' + says('type', 'website') + says('site_name', 'Den skal ses') + says('title', name) + says('description', line || 'Familiens fælles liste over film og serier.')
+    + '<title>' + safe(name) + '</title>' + says('type', 'website') + says('site_name', 'Den skal ses') + says('title', headline) + says('description', 'Familiens fælles liste over film og serier.')
     + says('image', poster) + (poster ? says('image:width', '500') + says('image:height', '750') + says('image:alt', 'Plakaten til ' + name) : '')
     + '<script>location.replace(' + JSON.stringify(app) + ')</script></head>'
     + '<body style="font:18px/1.4 system-ui,sans-serif;background:#f4ead3;color:#2b2019;padding:48px 20px"><p><a style="color:inherit" href="' + safe(app) + '">Åbn ' + safe(name) + ' i Den skal ses</a></p></body></html>';

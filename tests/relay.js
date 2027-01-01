@@ -56,19 +56,19 @@ const at = (...names) => names.map(provider_name => ({ provider_name })), DK = x
 const genres = (...names) => names.map(name => ({ name }));
 test('the card: poster, title, genres and where it streams', async t => {
   const c = await card(t, { title: 'Klaus', poster_path: '/k.jpg', genres: genres('Animation', 'Familie', 'Komedie', 'Eventyr'), ...DK({ flatrate: at('Netflix') }) }, '/del/beta/' + FAMILY + '/movie_5');
-  a.equal(c.status, 200); a.equal(c.og.title, 'Klaus'); a.equal(c.og.description, 'Animation, Familie, Komedie · Streames på Netflix'); a.equal(c.og.image, 'https://image.tmdb.org/t/p/w500/k.jpg');
+  a.equal(c.status, 200); a.equal(c.og.title, 'Klaus på Netflix · Animation, Familie', 'all in the title: Messenger shows nothing else'); a.equal(c.og.image, 'https://image.tmdb.org/t/p/w500/k.jpg');
   a.equal(c.to, 'https://emuen.github.io/den-skal-ses/beta/#familie=' + FAMILY + '&film=movie_5');
   a.equal(new URL(c.asked[1].url).pathname, '/3/movie/5');
 });
 test('a series in production, and a title without poster or services', async t => {
   const c = await card(t, { name: 'Matador', genres: genres('Drama') }, '/del/' + FAMILY + '/tv_3');
-  a.equal(c.og.title, 'Matador'); a.equal(c.og.description, 'Drama'); a.equal(c.og.image, undefined); a.equal(c.to, 'https://emuen.github.io/den-skal-ses/#familie=' + FAMILY + '&film=tv_3');
+  a.equal(c.og.title, 'Matador · Drama'); a.equal(c.og.image, undefined); a.equal(c.to, 'https://emuen.github.io/den-skal-ses/#familie=' + FAMILY + '&film=tv_3');
 });
 test('the card names the same service as the app', async t => {
   for (const dk of [{ flatrate: at('Viaplay', 'Netflix', 'Netflix Standard with Ads') }, { flatrate: at('Netflix Standard with Ads', 'Netflix') }, { free: at('DRTV'), ads: at('DRTV') }, { flatrate: at('DRTV'), free: at('DRTV') }, { rent: at('Apple TV') }, {}]) {
     const title = { title: 'X', ...DK(dk) }, places = L.streaming(L.fromDetails(title).where);
     const c = await card(t, title, '/del/' + FAMILY + '/movie_1');
-    a.equal(c.og.description, places.length ? 'Streames på ' + places[0] + (places.length > 1 ? ' m.fl.' : '') : 'Familiens fælles liste over film og serier.');
+    a.equal(c.og.title, 'X' + (places.length ? ' på ' + places[0] + (places.length > 1 ? ' m.fl.' : '') : ''));
   }
 });
 test('text from outside can not become markup on the card', async t => {
