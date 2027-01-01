@@ -21,6 +21,11 @@ test('a shared title is read from the link, beside the code', () => {
   for (const bad of ['', undefined, '#familie=' + code, '#film=person_1', '#film=movie_1x', '#film=movie_']) a.equal(L.titleFrom(bad), '');
   a.equal(L.shareLink('https://r', true, code, 'tv_7'), 'https://r/del/beta/' + code + '/tv_7'); a.equal(L.shareLink('https://r', false, code, 'tv_7'), 'https://r/del/' + code + '/tv_7');
 });
+test('the text sent with a shared title', () => {
+  const more = { where: [['Streaming', ['Netflix', 'Viaplay']], ['Leje', ['Apple TV']]], genres: ['Animation', 'Familie', 'Komedie'] };
+  a.equal(L.shareText({ title: 'Klaus' }, more), 'Klaus på Netflix m.fl. · Animation, Familie');
+  a.equal(L.shareText({ title: 'Druk' }, { where: [['Leje', ['Apple TV']]], genres: ['Drama'] }), 'Druk · Drama'); a.equal(L.shareText({ title: 'Druk' }), 'Druk', 'before the facts have arrived');
+});
 test('a tap answers, another answer takes its place, the same one takes it back', () => {
   a.equal(L.nextVote(0, L.hatted(4)), 14); a.equal(L.nextVote(14, L.hatted(2)), 12); a.equal(L.nextVote(14, 14), 0); a.equal(L.nextVote(L.WANT, 15), 15, 'hats replace "vil se den"'); a.equal(L.nextVote(2, 2), 0);
   a.deepEqual([1, 2, -1, 0, 11, 15].map(L.hatsOf), [0, 0, 0, 0, 1, 5]);

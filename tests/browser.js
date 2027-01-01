@@ -80,7 +80,7 @@ let aboutIsDown = false;
   // "Fortæl familien" is for whoever recommended it, and sends one link to that title
   a.equal(await druk(far).getByText('Fortæl familien').count(), 0);
   await mor.evaluate(() => { navigator.share = async what => { window.sent = what; }; }); await button(mor, 'Fortæl familien om Druk').click();
-  a.deepEqual(await mor.evaluate(() => window.sent), { title: 'Druk', url: 'https://relay.test/del/' + code + '/movie_580175' });
+  a.deepEqual(await mor.evaluate(() => window.sent), { title: 'Druk', text: 'Druk på Viaplay · Drama', url: 'https://relay.test/del/' + code + '/movie_580175' });
   // Wants to see it: Mor is told, once. Then he has seen it, and the answer takes the place of the wish
   await far.locator('#want-movie_580175').click(); await druk(far).getByText('Du vil se den!').waitFor(); await far.locator('.strip.fresh').waitFor({ state: 'attached' }); await druk(far).getByText('Mor anbefaler den', { exact: true }).waitFor(); await eventually(() => far.locator('#want-movie_580175').getAttribute('aria-pressed'), 'true');
   await new Promise(r => setTimeout(r, 300)); await mor.reload(); await mor.getByText('Far vil se Druk, som du anbefalede.').waitFor(); await druk(mor).getByText('Far vil se den!').waitFor(); a.equal(await mor.locator('.strip.fresh').count(), 0, 'a strip that was there already lies still'); await shot(mor, 'news');

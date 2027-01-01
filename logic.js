@@ -74,6 +74,12 @@
   const latin = s => /\p{L}|\d/u.test(s) && !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(s);
   /* Where a title can be seen without paying extra for it. */
   const streaming = where => [...new Set(where.filter(([how]) => how === 'Streaming' || how === 'Gratis').flatMap(([, places]) => places))];
+  /* One line about a title, sent along with the link, because Messenger doesn't always make a card of it the first time.
+     The card says the same (relay/worker.js). Without the facts it is just the title. */
+  function shareText(t, more) {
+    const m = more || { where: [], genres: [] }, places = streaming(m.where);
+    return [t.title + (places.length ? ' på ' + places[0] + (places.length > 1 ? ' m.fl.' : '') : ''), m.genres.slice(0, 2).join(', ')].filter(Boolean).join(' · ');
+  }
   const justwatch = t => 'https://www.justwatch.com/dk/search?q=' + encodeURIComponent(t.original && latin(t.original) ? t.original : t.title);
 
   /* A search hit from TMDB as a title on our list; null for people and other hits. */
@@ -139,6 +145,6 @@
     return plain((v.mapValue || {}).fields);
   }
 
-  const api = { RECOMMENDS, WANT, hatted, hatsOf, newCode, newPerson, codeFrom, titleFrom, shareLink, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, streaming, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
+  const api = { RECOMMENDS, WANT, hatted, hatsOf, newCode, newPerson, codeFrom, titleFrom, shareLink, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, streaming, shareText, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);
