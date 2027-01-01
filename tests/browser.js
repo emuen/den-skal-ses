@@ -162,6 +162,7 @@ let aboutIsDown = false;
   await button(demo, 'Skjul Druk for mig').click(); await button(demo, 'Mere om Slow Horses').click();
   await button(demo, 'Fortryd').click(); await druk(demo).waitFor();   // still within reach with a sheet on top
   await button(demo, 'Luk').click(); await demo.locator('dialog').waitFor({ state: 'detached' });
+  await demo.locator('#movie_2').scrollIntoViewIfNeeded(); await demo.getByText('Streames på Disney Plus m.fl.', { exact: true }).waitFor(); await demo.locator('#movie_2').getByText('Stor opbakning').waitFor();
   await button(demo, 'Mere om Klaus').click(); await demo.getByText('J.K. Simmons').waitFor(); a.ok(await demo.locator('.inside').evaluate(e => e.scrollWidth <= e.clientWidth), 'the sheet is wider than a small phone'); await button(demo, 'Luk').click();
   await button(demo, 'Du er Far. Åbn familien').click(); await shot(demo, 'family');
   a.deepEqual(errors, []); a.ok(asked.length && !asked.some(x => x.includes('api.themoviedb.org') || x.includes(link.split('=')[1])), 'the browser must never ask TMDB itself, nor put the family code in an address');

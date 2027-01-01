@@ -9,7 +9,7 @@ First feedback from the family, 1 January 2027: well received. The owner wants h
 - The link "Hvor kan den ses?" is gone from the card. The page about the title has it already, with the services and the link to JustWatch. In its place stands the first service that streams the title, "Streames på Netflix m.fl.", fetched when the card comes near the screen. (list)
 - The strip "vil se den!" and the pressed "Vil se den" are dusty blue (#a3bfce), chosen by the owner among five blues: the wooden colour looked like a faded version of the gold. (look)
 - Contrast is measured by the unit tests (WCAG AA), and the focus ring can be seen on dark areas too. (look)
-- One to five felt hats take the place of the stars, on the card and in the answers. The same hat for everybody. What is stored, the order, the rules in Firebase and the rest of the look stay as they are live. (verdict, list)
+- One to five felt hats take the place of the stars, on the card and in the answers. The same hat for everybody. What is stored, the order and the rules in Firebase stay as they are, so nobody loses an answer. (verdict, list)
 
 ## Tried on beta and turned down by the owner, 1 January 2027
 
