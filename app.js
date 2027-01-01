@@ -121,6 +121,21 @@
       h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : seen ? 'Giv hatte' : 'Set den?'), h('div', { className: 'give' }, FIVE.map(give))),
       !seen && want());
   }
+  /* The first service that streams a title, in the corner of its card; all of them stand on the page about the title. Asked for
+     when the card comes near the screen, and kept between redraws like the posters. Without an answer the corner is empty. */
+  const streams = new Map();
+  const near = new IntersectionObserver(seen => seen.filter(x => x.isIntersecting).forEach(x => { near.unobserve(x.target); x.target.fill(); }), { rootMargin: '600px' });
+  function streamsOn(t) {
+    if (streams.has(t.id)) return streams.get(t.id);
+    const line = h('p', { className: 'streams' });
+    line.fill = async () => {
+      try {
+        const places = L.streaming((await theCatalog().about(t)).where);
+        if (places.length) line.textContent = 'Streames på ' + places[0] + (places.length > 1 ? ' m.fl.' : '');
+      } catch (e) { streams.delete(t.id); }
+    };
+    streams.set(t.id, line); near.observe(line); return line;
+  }
   function card(t) {
     const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me);
     const fresh = s.strips && want && s.strips[t.id] !== want;   // stuck on once, not at every redraw
@@ -135,7 +150,7 @@
           h('button', { className: 'more', id: 'more-' + t.id, 'aria-label': 'Mere om ' + t.title, onclick: () => titleSheet(t) }, 'Mere om ' + (t.type === 'tv' ? 'serien' : 'filmen')))),
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
       !own && answers(t, mine),
-      h('div', { className: 'foot' },
+      h('div', { className: 'foot' }, streamsOn(t),
         own ? h('button', { className: 'quiet', 'aria-label': 'Fjern ' + t.title + ' for alle', onclick: () => remove(t) }, 'Fjern')
           : h('button', { className: 'quiet', 'aria-label': 'Skjul ' + t.title + ' for mig', onclick: () => hide(t) }, 'Skjul')));
   }
@@ -144,7 +159,7 @@
     return h('div', { className: 'news', role: 'status' }, h('div', {}, items.slice(0, 3).map(n => h('p', {}, n.text)), items.length > 3 && h('p', {}, 'Og ' + (items.length - 3) + ' mere.')),
       h('button', { className: 'quiet', id: 'told', onclick: () => { s.told = [...s.told, ...items.flatMap(n => n.keys)]; memory.set('told', JSON.stringify(s.told)); draw(); } }, 'OK'));
   }
-  const credit = () => h('p', { className: 'credit' }, !isDemo && h('img', { alt: '', onerror: e => e.target.remove(), src: 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB.');
+  const credit = () => h('p', { className: 'credit' }, !isDemo && h('img', { alt: '', onerror: e => e.target.remove(), src: 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB. Streamingtjenester fra JustWatch.');
 
   /* What this person has on the list: not what they have hidden or are just taking off. */
   const visible = () => s.family.titles.filter(t => (t.by === s.me || !s.hidden.includes(t.id)) && !(s.leaving && s.leaving.id === t.id));

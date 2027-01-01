@@ -69,6 +69,8 @@
   /* JustWatch has no open address book, so we link to its Danish search. It knows original titles best, except those
      in other alphabets. */
   const latin = s => /\p{L}|\d/u.test(s) && !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(s);
+  /* Where a title can be seen without paying extra for it. */
+  const streaming = where => [...new Set(where.filter(([how]) => how === 'Streaming' || how === 'Gratis').flatMap(([, places]) => places))];
   const justwatch = t => 'https://www.justwatch.com/dk/search?q=' + encodeURIComponent(t.original && latin(t.original) ? t.original : t.title);
 
   /* A search hit from TMDB as a title on our list; null for people and other hits. */
@@ -134,6 +136,6 @@
     return plain((v.mapValue || {}).fields);
   }
 
-  const api = { RECOMMENDS, WANT, hatted, hatsOf, newCode, newPerson, codeFrom, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
+  const api = { RECOMMENDS, WANT, hatted, hatsOf, newCode, newPerson, codeFrom, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, streaming, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);

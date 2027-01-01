@@ -52,6 +52,7 @@ let aboutIsDown = false;
   // More about it, in a sheet from the bottom that leaves the same way every time
   const sheet = mor.locator('dialog'), gone = () => sheet.waitFor({ state: 'detached' });
   const openIt = async () => { await druk(mor).locator('.poster').click({ force: true }); await sheet.getByText('Hvor kan den ses?').waitFor(); await mor.waitForTimeout(350); };
+  await druk(mor).getByText('Streames på Viaplay', { exact: true }).waitFor();
   await gone(); await openIt(); await shot(mor, 'title');
   a.equal(await sheet.getByRole('link', { name: 'Se den på JustWatch' }).getAttribute('href'), 'https://www.justwatch.com/dk/search?q=Druk');
   for (const text of ['Film · 2020 · 1 t. 57 min. · Drama', 'English description.', 'Viaplay', 'Thomas Vinterberg', 'som <b>Martin</b>']) await sheet.getByText(text).waitFor();

@@ -65,6 +65,9 @@ test('the one who recommended is told once, about their own titles only', () => 
   a.deepEqual(L.news(list, M, 'p2', []), [{ keys: ['a:p3', 'a:p1'], text: 'Ida og Mor vil se Klaus, som du anbefalede.' }]);
   a.deepEqual(L.news(list, M, 'p2', ['a:p1']).map(n => n.text), ['Ida vil se Klaus, som du anbefalede.']); a.deepEqual(L.news(list, M, 'p2', ['a:p1', 'a:p3']), []);
 });
+test('streaming on the card: what costs nothing extra, each service once, the first one first', () => {
+  a.deepEqual(L.streaming([['Streaming', ['Netflix', 'Viaplay']], ['Gratis', ['DRTV', 'Viaplay']], ['Leje', ['Blockbuster']]]), ['Netflix', 'Viaplay', 'DRTV']); a.deepEqual(L.streaming([['Køb', ['Apple TV']]]), []);
+});
 test('JustWatch: Danish search on the original title, or the Danish one if the original is in another alphabet', () => {
   const q = (title, original) => decodeURIComponent(L.justwatch({ title, original }).replace('https://www.justwatch.com/dk/search?q=', ''));
   a.equal(q('Alene hjemme', 'Home Alone'), 'Home Alone'); a.equal(q('Parasit', '기생충'), 'Parasit'); a.equal(q('Druk', ''), 'Druk');
