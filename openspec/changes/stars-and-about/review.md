@@ -2,6 +2,8 @@
 
 Reviewed: 2027-01-01 · 20 files · Saving and privacy are sound; three small things in the new sheet and the stars must be closed first
 Commit: 27da7f40c693538b5974515f19ca980e4e58d53e
+Reviewed: 2027-01-01 · 5 files · Follow-up: all five findings are solved, and nothing new is broken
+Commit: d07c2d22c8f680b68718bde24468feaf6f0edef5
 
 ## Findings
 
