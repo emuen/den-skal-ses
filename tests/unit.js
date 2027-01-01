@@ -74,6 +74,23 @@ test('search hits', () => {
   a.deepEqual(L.fromTmdb({ media_type: 'tv', id: 6, name: 'Borgen', original_name: 'Borgen', first_air_date: null }), { id: 'tv_6', type: 'tv', title: 'Borgen', original: 'Borgen', year: '', overview: '', poster: '' });
   a.equal(L.fromTmdb({ media_type: 'person', id: 1, name: 'Mads' }), null); a.equal(L.fromTmdb({ media_type: 'movie', id: 1 }), null);
 });
+test('everything about a film, cut down to what is shown', () => {
+  const video = (key, iso_639_1, more) => Object.assign({ site: 'YouTube', type: 'Trailer', key, iso_639_1, official: true }, more), on = (...x) => x.map(provider_name => ({ provider_name }));
+  const d = L.fromDetails({ overview: 'Om', backdrop_path: '/b.jpg', runtime: 117, genres: [{ name: 'Drama' }], imdb_id: 'tt10288566',
+    videos: { results: [video('svensk1', 'sv'), video('engelsk1', 'en', { official: false }), video('engelsk2', 'en'), video('dansk1', 'da', { type: 'Teaser' }), video('dansk2', 'da', { site: 'Vimeo' })] },
+    credits: { crew: [{ name: 'Thomas', job: 'Director' }, { name: 'Tobias', job: 'Writer' }], cast: Array.from({ length: 9 }, (_, i) => ({ name: 'N' + i, character: i ? 'R' + i : '' })) },
+    'watch/providers': { results: { US: { flatrate: on('Hulu') }, DK: { flatrate: on('Viaplay', 'Netflix', 'Netflix Standard with Ads'), rent: on('Apple TV'), free: on('DRTV'), ads: on('DRTV') } } } });
+  a.equal(d.trailer, 'engelsk2'); a.equal(d.length, '1 t. 57 min.'); a.deepEqual(d.directors, ['Thomas']); a.equal(d.cast.length, 5); a.deepEqual(d.cast[1], { name: 'N1', role: 'R1' });
+  a.deepEqual(d.where, [['Streaming', ['Viaplay', 'Netflix']], ['Gratis', ['DRTV']], ['Leje', ['Apple TV']]], 'Denmark only, and the same service once');
+  a.equal(d.imdb, 'https://www.imdb.com/title/tt10288566/');
+});
+test('everything about a series, and about a title TMDB knows nothing of', () => {
+  const d = L.fromDetails({ number_of_seasons: 1, number_of_episodes: 8, status: 'Ended', created_by: [{ name: 'Adam' }], external_ids: { imdb_id: 'tt1526318' } });
+  a.equal(d.length, '1 sæson · 8 afsnit · Afsluttet'); a.deepEqual(d.creators, ['Adam']); a.match(d.imdb, /tt1526318/);
+  a.equal(L.fromDetails({ runtime: 60, status: 'Released' }).length, '1 t.'); a.equal(L.fromDetails({ imdb_id: 'javascript:1' }).imdb, '');
+  a.equal(L.fromDetails({ videos: { results: [{ site: 'YouTube', type: 'Trailer', key: '"><b>' }] } }).trailer, '');
+  a.deepEqual(L.fromDetails({}), { overview: '', picture: '', genres: [], length: '', trailer: '', directors: [], creators: [], cast: [], where: [], imdb: '' });
+});
 test('half-typed Danish words are asked both ways', () => {
   a.deepEqual(L.spellings('Kærl'), ['Kærl', 'Kaerl']); a.deepEqual(L.spellings('ÆØÅ æøå'), ['ÆØÅ æøå', 'AeOA aeoa']); a.deepEqual(L.spellings('Amélie'), ['Amélie', 'Amelie']);
   a.deepEqual(L.spellings('  Klovn   the '), ['Klovn the'], 'plain letters: one search'); a.deepEqual(L.spellings('Så'.normalize('NFD')), ['Så', 'Sa'], 'å as a + ring');

@@ -25,7 +25,7 @@ Two lists, in `tokens.json`: the palette (one value per colour) and the roles (w
 - 16 px from the edge and between cards, 14 px inside a card. Everything you tap is at least 44 px high, answers 48.
 
 ## Motion
-Only a new strip moves: it is stuck on, once, in under a quarter of a second. Nothing moves for people who have asked for less motion.
+A new strip is stuck on, once, in under a quarter of a second. A sheet comes up from the bottom in 0.3 seconds and goes down in 0.22. Nothing else moves. Nothing moves for people who have asked for less motion.
 
 ## Voice
 Danish, short, as you would say it at home: "Far anbefaler den", "Ida og Oscar vil se den!", "Ikke noget for dig". You are "du", and always named first.

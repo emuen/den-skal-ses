@@ -15,7 +15,24 @@
     T('tv_9', 'Only Murders in the Building', 'Only Murders in the Building', '2021', 'Tre naboer med hang til krimipodcasts får pludselig et rigtigt mord i opgangen.')
   ];
   const put = (i, by, at, votes) => Object.assign({}, all[i], { by, at, votes: Object.assign({ [by]: 1 }, votes) });
-  window.Demo = { catalog: all, me: 'pfar', family: {
+  /* What TMDB would have said about them, in TMDB's own form, so the demo goes the same way as the real thing. */
+  const people = (...x) => x.map(p => { const [name, character] = p.split(' = '); return { name, character }; });
+  const on = (...x) => ({ results: { DK: { flatrate: x.map(provider_name => ({ provider_name })) } } });
+  const film = (runtime, genres, director, cast, more) => Object.assign({ runtime, genres: people(...genres), credits: { cast: people(...cast), crew: [{ name: director, job: 'Director' }] } }, more);
+  const series = (genres, creator, cast, more) => Object.assign({ genres: people(...genres), created_by: people(creator), credits: { cast: people(...cast) } }, more);
+  const about = {
+    movie_580175: film(117, ['Drama', 'Komedie'], 'Thomas Vinterberg', ['Mads Mikkelsen = Martin', 'Thomas Bo Larsen = Tommy', 'Magnus Millang = Nikolaj', 'Lars Ranthe = Peter']),
+    tv_1: series(['Krimi', 'Drama'], 'Will Smith', ['Gary Oldman = Jackson Lamb', 'Jack Lowden = River Cartwright', 'Kristin Scott Thomas = Diana Taverner'], { 'watch/providers': on('Apple TV') }),
+    movie_2: film(103, ['Komedie', 'Familie'], 'Chris Columbus', ['Macaulay Culkin = Kevin', 'Joe Pesci = Harry', 'Daniel Stern = Marv'], { 'watch/providers': on('Disney Plus') }),
+    tv_3: series(['Drama', 'Komedie'], 'Lise Nørgaard', ['Jørgen Buckhøj = Mads Skjern', 'Ghita Nørby = Ingeborg Skjern', 'Malene Schwartz = Maude Varnæs'], { number_of_seasons: 4, number_of_episodes: 24, status: 'Ended', 'watch/providers': on('DRTV') }),
+    movie_4: film(133, ['Thriller', 'Drama'], 'Bong Joon-ho', ['Song Kang-ho = Ki-taek', 'Lee Sun-kyun = Dong-ik', 'Cho Yeo-jeong = Yeon-kyo']),
+    movie_5: film(104, ['Familie', 'Komedie'], 'Paul King', ['Ben Whishaw = Paddington', 'Hugh Grant = Phoenix Buchanan', 'Sally Hawkins = Mary Brown']),
+    tv_6: series(['Drama'], 'Adam Price', ['Sidse Babett Knudsen = Birgitte Nyborg', 'Birgitte Hjort Sørensen = Katrine Fønsmark', 'Pilou Asbæk = Kasper Juul'], { number_of_seasons: 3, number_of_episodes: 30, status: 'Ended' }),
+    movie_7: film(155, ['Science fiction', 'Eventyr'], 'Denis Villeneuve', ['Timothée Chalamet = Paul Atreides', 'Rebecca Ferguson = Lady Jessica', 'Zendaya = Chani']),
+    movie_8: film(97, ['Animation', 'Familie', 'Komedie'], 'Sergio Pablos', ['Jason Schwartzman = Jesper', 'J.K. Simmons = Klaus', 'Rashida Jones = Alva'], { 'watch/providers': on('Netflix'), videos: { results: [{ site: 'YouTube', type: 'Trailer', key: 'taE3PwurhYM', iso_639_1: 'en', official: true }] } }),
+    tv_9: series(['Krimi', 'Komedie'], 'Steve Martin', ['Steve Martin = Charles', 'Martin Short = Oliver', 'Selena Gomez = Mabel'], { 'watch/providers': on('Disney Plus') })
+  };
+  window.Demo = { catalog: all, about, me: 'pfar', family: {
     members: { pmor: { name: 'Mor' }, pfar: { name: 'Far' }, pida: { name: 'Ida' }, poscar: { name: 'Oscar' } },
     titles: [put(8, 'pfar', 5, { pida: 2, poscar: 2 }), put(0, 'pmor', 4, { pida: -1, poscar: 2 }), put(1, 'poscar', 3), put(2, 'pida', 2, { pmor: 1, pfar: 1, poscar: 1 }), put(3, 'pmor', 1, { pida: 2 })]
   } };

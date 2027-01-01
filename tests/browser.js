@@ -6,8 +6,11 @@ const HITS = [{ media_type: 'person', id: 1, name: 'Druk Person' },
   { media_type: 'movie', id: 580175, title: 'Druk', original_title: 'Druk', release_date: '2020-09-24', overview: '', poster_path: '/x.jpg' },
   { media_type: 'tv', id: 7, name: '<img src=x onerror=window.hacked=1>', original_name: 'Bad', first_air_date: '2021-01-01', overview: 'En serie.' }];
 
+const ABOUT = { overview: 'Om Druk.', runtime: 117, genres: [{ name: 'Drama' }], imdb_id: 'tt10288566', credits: { cast: [{ name: 'Mads Mikkelsen', character: '<b>Martin</b>' }], crew: [{ name: 'Thomas Vinterberg', job: 'Director' }] },
+  videos: { results: [{ site: 'YouTube', type: 'Trailer', key: 'abcdefghijk', iso_639_1: 'da', official: true }] }, 'watch/providers': { results: { DK: { flatrate: [{ provider_name: 'Viaplay' }] } } } };
 const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', original_title: 'Kærlighed for voksne', release_date: '2022-08-26', overview: 'Dansk.' };
 
+let aboutIsDown = false;
 (async () => {
   const db = await fake(), errors = [], asked = [], browser = await chromium.launch({ channel: 'chrome', args: ['--no-sandbox'] });
   fs.mkdirSync('tests/out', { recursive: true });
@@ -23,6 +26,7 @@ const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', origi
       if (!/^[A-Za-z0-9]{22}$/.test(r.request().headers()['x-family'] || '')) return json(403, {});
       if (u.searchParams.get('q') === 'nede') return json(502, {});
       if (u.pathname === '/search') return json(200, { results: ['intet', 'kærl'].includes(u.searchParams.get('q')) ? [] : u.searchParams.get('q') === 'kaerl' ? [LOVE] : HITS });
+      if (u.pathname === '/title') return aboutIsDown ? json(404, { error: 'question' }) : json(200, ABOUT);
       return json(200, { overview: 'English description.' });
     });
     await c.route(/\/config\.js/, r => r.fulfill({ contentType: 'text/javascript', body: 'window.DSS_CONFIG=' + JSON.stringify({ projectId: 'p', base: db.url, relay: 'https://relay.test' }) }));
@@ -46,6 +50,21 @@ const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', origi
   await button(mor, 'Tilføj Druk').click(); const druk = p => p.locator('#movie_580175');
   await druk(mor).getByText('English description.').waitFor(); a.match(await druk(mor).innerText(), /Du anbefaler den[\s\S]*Druk[\s\S]*Film · 2020/);
   a.equal(await druk(mor).getByRole('link').getAttribute('href'), 'https://www.justwatch.com/dk/search?q=Druk');
+
+  // More about it, in a sheet from the bottom that leaves the same way every time
+  const sheet = mor.locator('dialog'), gone = () => sheet.waitFor({ state: 'detached' });
+  const openIt = async () => { await druk(mor).locator('.poster').click({ force: true }); await sheet.getByText('Hvor kan den ses?').waitFor(); await mor.waitForTimeout(350); };
+  await gone(); await openIt(); await shot(mor, 'title');
+  for (const text of ['Film · 2020 · 1 t. 57 min. · Drama', 'English description.', 'Viaplay', 'Thomas Vinterberg', 'som <b>Martin</b>']) await sheet.getByText(text).waitFor();
+  const box = await sheet.boundingBox(); a.ok(Math.abs(box.y + box.height - 844) < 2 && box.y > 90, 'it stands on the bottom and leaves the list in sight');
+  await button(mor, 'Se traileren').click(); a.match(await sheet.locator('iframe').getAttribute('src'), /youtube-nocookie\.com\/embed\/abcdefghijk/); a.equal(await sheet.locator('iframe').evaluate(e => e.referrerPolicy), 'strict-origin-when-cross-origin');
+  await button(mor, 'Luk').click(); await gone();
+  await openIt(); await mor.keyboard.press('Escape'); await gone();
+  await openIt(); await mor.mouse.click(195, 30); await gone();
+  const pull = async by => { await mor.mouse.move(60 + 135, box.y + 12); await mor.mouse.down(); for (let i = 1; i <= 10; i++) { await mor.mouse.move(195, box.y + 12 + by * i / 10); await mor.waitForTimeout(25); } await mor.waitForTimeout(60); await mor.mouse.move(195, box.y + 12 + by); await mor.mouse.up(); };
+  await openIt(); await pull(60); await mor.waitForTimeout(400); a.equal((await sheet.boundingBox()).y, box.y, 'a short pull lets it fall back'); await pull(420); await gone();
+  // The relay can't answer: what the list knows is still there, and it says so
+  aboutIsDown = true; await openIt(); await sheet.getByText('Resten kan ikke hentes lige nu').waitFor(); await sheet.getByText('English description.').waitFor(); await button(mor, 'Luk').click(); await gone(); aboutIsDown = false;
 
   // Somebody else in the family, from the link
   const far = await phone(); await far.goto(link); await button(far, 'Mor').waitFor(); await far.getByLabel('Skriv dit navn').fill('Far'); await button(far, 'Det er mig').click();
@@ -132,6 +151,7 @@ const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', origi
   // The demo, also on a small phone
   const demo = await phone(); await demo.setViewportSize({ width: 320, height: 640 }); await demo.goto(SITE + '#demo'); await demo.locator('.card').first().waitFor(); a.equal(await demo.locator('.card').count(), 5); a.ok(await wide(demo) <= 0, 'the demo is wider than a small phone');
   const big = await phone(); await big.goto(SITE + '#demo'); await big.locator('.card').first().waitFor(); await shot(big, 'demo');
+  await button(demo, 'Mere om Klaus').click(); await demo.getByText('J.K. Simmons').waitFor(); a.ok(await demo.locator('.inside').evaluate(e => e.scrollWidth <= e.clientWidth), 'the sheet is wider than a small phone'); await button(demo, 'Luk').click();
   await button(demo, 'Du er Far. Åbn familien').click(); await shot(demo, 'family');
   a.deepEqual(errors, []); a.ok(asked.length && !asked.some(x => x.includes('api.themoviedb.org') || x.includes(link.split('=')[1])), 'the browser must never ask TMDB itself, nor put the family code in an address');
   await browser.close(); db.close(); console.log('two phones, one list: all as it should be');

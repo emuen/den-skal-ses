@@ -16,12 +16,15 @@
       async complete(t) {
         if (t.overview) return t;
         try { return Object.assign({}, t, { overview: (await get(relay, code, '/english', { id: t.id })).overview || '' }); } catch (e) { return t; }
-      }
+      },
+      about: async t => L.fromDetails(await get(relay, code, '/title', { id: t.id }))
     }),
     demo: all => ({
       complete: async t => t,
+      about: async t => L.fromDetails(root.Demo.about[t.id] || {}),
       search: async text => all.filter(t => (t.title + ' ' + t.original).toLowerCase().includes(text.toLowerCase()))
     }),
+    picture: path => 'https://image.tmdb.org/t/p/w780' + path,
     poster: (t, size) => (t.poster ? 'https://image.tmdb.org/t/p/' + size + t.poster : '')
   };
 })(window);

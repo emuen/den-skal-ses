@@ -74,6 +74,39 @@
     };
   }
 
+  /* What TMDB knows about one title, cut down to what the sheet about it shows. Anything may be missing. */
+  const LANGUAGES = ['da', 'en'];   // the trailer we would rather have, best first
+  function trailerOf(videos) {
+    const rank = v => { const i = LANGUAGES.indexOf(v.iso_639_1); return (i < 0 ? LANGUAGES.length : i) * 2 + (v.official ? 0 : 1); };
+    const usable = videos.filter(v => v.site === 'YouTube' && v.type === 'Trailer' && /^[\w-]{6,20}$/.test(v.key));
+    return usable.length ? usable.sort((a, b) => rank(a) - rank(b))[0].key : '';
+  }
+  /* "Netflix" and "Netflix Standard with Ads" are the same place to a family, so only the first is said. */
+  function servicesOf(...lists) {
+    const names = [...new Set(lists.flatMap(l => l || []).map(p => p.provider_name).filter(Boolean))];
+    return names.filter(n => !names.some(other => n !== other && n.startsWith(other + ' ')));
+  }
+  const counted = (n, one, many) => (n ? n + ' ' + (n === 1 ? one : many) : '');
+  function lengthOf(minutes) {
+    const hours = Math.floor(minutes / 60), rest = minutes % 60;
+    return [hours && hours + ' t.', rest && rest + ' min.'].filter(Boolean).join(' ');
+  }
+  function fromDetails(r) {
+    const names = x => [...new Set((x || []).map(p => p.name).filter(Boolean))], credits = r.credits || {};
+    const places = (((r['watch/providers'] || {}).results || {}).DK) || {}, imdb = r.imdb_id || (r.external_ids || {}).imdb_id || '';
+    const state = { Ended: 'Afsluttet', Canceled: 'Afsluttet', 'Returning Series': 'Fortsætter' }[r.status] || '';
+    const series = [counted(r.number_of_seasons, 'sæson', 'sæsoner'), counted(r.number_of_episodes, 'afsnit', 'afsnit'), r.number_of_seasons ? state : ''];
+    return {
+      overview: r.overview || '', picture: r.backdrop_path || '', genres: names(r.genres),
+      length: [lengthOf(r.runtime || 0), ...series].filter(Boolean).join(' · '),
+      trailer: trailerOf((r.videos || {}).results || []),
+      directors: names((credits.crew || []).filter(p => p.job === 'Director')), creators: names(r.created_by),
+      cast: (credits.cast || []).slice(0, 5).map(p => ({ name: p.name, role: p.character || '' })),
+      where: [['Streaming', servicesOf(places.flatrate)], ['Gratis', servicesOf(places.free, places.ads)], ['Leje', servicesOf(places.rent)], ['Køb', servicesOf(places.buy)]].filter(([, x]) => x.length),
+      imdb: /^tt\d+$/.test(imdb) ? 'https://www.imdb.com/title/' + imdb + '/' : ''
+    };
+  }
+
   /* TMDB guesses at half-typed words, but not when they hold æ, ø, å or an accent: "Kærl" finds nothing, "Kaerl" finds
      Kærlighed. So such a search is asked both ways, and the hits that really have what was typed come first. */
   const typed = text => text.normalize('NFC').trim().replace(/\s+/g, ' ');   // some keyboards send å as a + ring
@@ -101,6 +134,6 @@
     return plain((v.mapValue || {}).fields);
   }
 
-  const api = { LIKE, DISLIKE, WANT, newCode, newPerson, codeFrom, nextVote, withVote, count, score, arrange, verdict, interest, news, justwatch, fromTmdb, spellings, mergeHits, fields, plain };
+  const api = { LIKE, DISLIKE, WANT, newCode, newPerson, codeFrom, nextVote, withVote, count, score, arrange, verdict, interest, news, justwatch, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);
