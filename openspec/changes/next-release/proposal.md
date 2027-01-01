@@ -6,6 +6,7 @@ First feedback from the family, 1 January 2027: well received. The owner wants h
 
 - New colours for the verdict, because red read as bad and green as good: recommended is green, split opinions are ink (neither good nor bad), and there is no red. (verdict, look)
 - A third verdict, which the family expected: "Stor opbakning", in gold, when at least three stand behind a title (they recommend it or give four or five hats) and nobody gives one or two. (verdict)
+- The link "Hvor kan den ses?" is gone from the card. The page about the title has it already, with the services and the link to JustWatch. (list)
 - Contrast is measured by the unit tests (WCAG AA), and the focus ring can be seen on dark areas too. (look)
 - One to five felt hats take the place of the stars, on the card and in the answers. The same hat for everybody. What is stored, the order, the rules in Firebase and the rest of the look stay as they are live. (verdict, list)
 

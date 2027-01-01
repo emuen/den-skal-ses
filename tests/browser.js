@@ -48,12 +48,12 @@ let aboutIsDown = false;
   await mor.getByLabel('Søg efter').fill('druk'); await button(mor, 'Tilføj Druk').waitFor(); a.equal(await mor.locator('.hit').count(), 2); await shot(mor, 'search');
   await button(mor, 'Tilføj Druk').click(); const druk = p => p.locator('#movie_580175');
   await druk(mor).getByText('English description.').waitFor(); a.match(await druk(mor).innerText(), /Du anbefaler den[\s\S]*Druk[\s\S]*Film · 2020/);
-  a.equal(await druk(mor).getByRole('link').getAttribute('href'), 'https://www.justwatch.com/dk/search?q=Druk');
 
   // More about it, in a sheet from the bottom that leaves the same way every time
   const sheet = mor.locator('dialog'), gone = () => sheet.waitFor({ state: 'detached' });
   const openIt = async () => { await druk(mor).locator('.poster').click({ force: true }); await sheet.getByText('Hvor kan den ses?').waitFor(); await mor.waitForTimeout(350); };
   await gone(); await openIt(); await shot(mor, 'title');
+  a.equal(await sheet.getByRole('link', { name: 'Se den på JustWatch' }).getAttribute('href'), 'https://www.justwatch.com/dk/search?q=Druk');
   for (const text of ['Film · 2020 · 1 t. 57 min. · Drama', 'English description.', 'Viaplay', 'Thomas Vinterberg', 'som <b>Martin</b>']) await sheet.getByText(text).waitFor();
   const box = await sheet.boundingBox(); a.ok(Math.abs(box.y + box.height - 844) < 2 && box.y > 90, 'it stands on the bottom and leaves the list in sight');
   await button(mor, 'Luk').click(); await gone();

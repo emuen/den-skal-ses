@@ -136,7 +136,6 @@
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
       !own && answers(t, mine),
       h('div', { className: 'foot' },
-        h('a', { href: L.justwatch(t), target: '_blank', rel: 'noopener', 'aria-label': 'Hvor kan den ses? ' + t.title + ' på JustWatch' }, 'Hvor kan den ses?'),
         own ? h('button', { className: 'quiet', 'aria-label': 'Fjern ' + t.title + ' for alle', onclick: () => remove(t) }, 'Fjern')
           : h('button', { className: 'quiet', 'aria-label': 'Skjul ' + t.title + ' for mig', onclick: () => hide(t) }, 'Skjul')));
   }

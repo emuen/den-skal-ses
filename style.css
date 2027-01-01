@@ -70,8 +70,7 @@ h2 { font: var(--title); overflow-wrap: anywhere; hyphens: auto; }
 .answer { min-height: 48px; padding: 4px; border: 2px solid var(--ink); font-size: 15px; font-weight: 700; line-height: 1.15; }
 .stack .answer { padding-inline: 16px; }
 .answer.want[aria-pressed=true] { background: var(--want); }
-.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 14px 6px; font-size: 15px; }
-.foot a { min-height: 44px; display: inline-flex; align-items: center; }
+.foot { display: flex; justify-content: flex-end; padding: 4px 14px 6px; font-size: 15px; }
 .quiet { min-height: 44px; min-width: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; }
 
 .main { background: var(--ink); color: var(--paper); font: 400 19px/1 Slab, Rockwell, serif; min-height: 56px; padding: 0 26px; }
