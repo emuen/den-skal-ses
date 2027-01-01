@@ -14,5 +14,5 @@
 
 ## 3. A card for the site
 - [x] 3.1 The picture, made by design/share-card.js, and only the link in the invitation
-- [ ] 3.2 The owner has seen it in Messenger
-- [ ] 3.3 index.html asks for production's picture, not beta's
+- [x] 3.2 The invitation goes through the relay, and the owner has seen its card in Messenger
+- [x] 3.3 index.html asks for production's picture, not beta's
