@@ -9,6 +9,9 @@ Commit: a286c27c64f9a2f59d530659f3567e1d5fe52c80
 Reviewed: 2027-01-01 · 4 files · Not ready: the cases tried in the last round are fixed, but three close relatives remain, two of which can lose somebody's answers
 Commit: 7a009d0d201b859d4ef27b7ef9ad147885cbe4a3
 
+Reviewed: 2027-01-01 · 4 files · Nearly ready: findings 12, 13 and 14 are solved and no new fault was found in the app, but the normal way a title is removed is no longer tested
+Commit: d5785ceeae3b5f22d23f124ae2656aef67093208
+
 ## Findings
 
 ### 1. "Fortryd" after "Fjern" can lose other people's answers
@@ -96,3 +99,9 @@ Commit: 7a009d0d201b859d4ef27b7ef9ad147885cbe4a3
 - Where: app.js, `takeOff`
 - What: The second half of finding 11 is not fixed. The note is dropped also when the removal failed, because the message has been shown, but leaving the app is what sends the removal, so nobody is looking. Tried: "Fjern", then the app put in the background with no connection, and opened again later with one. The film was back on the list with no message, though the app had said it was removed for everybody. The spec "Undoing loses nothing" promises it is removed at the latest when that phone opens the app again. Keep the note when the removal fails while the app is hidden (`document.hidden`), so it is tried again on opening, and test it. Do this together with finding 12, as notes then live longer.
 - Outcome: fixed: no note is needed; the title comes back, and the message waits until the phone is looked at. Tested
+
+### 15. No test notices if "Fjern" stops removing anything
+- Severity: tidy
+- Where: tests/browser.js, the part about "Fjern" after "Adding belongs to whoever tapped"
+- What: The app does this right today, but the test of two removals in a row (finding 11) was deleted together with the notes, and the only removal still tested is the one that happens when the phone is put away. Tried in a copy: with the waiting time never ending in a removal, and with the first of two removals forgotten, the browser check still passed. Either fault would mean that the app says "er fjernet for alle" while the title stays for everybody. Test that a title is gone from the database when "Fortryd" has run out with the app open, and that two titles removed right after each other are both gone.
+- Outcome: fixed: a browser test takes off two titles in a row with the app open. Tried against both faults in a copy of the code: it fails on each

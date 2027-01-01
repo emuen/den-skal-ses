@@ -122,6 +122,11 @@ const LOVE = { media_type: 'movie', id: 9, title: 'Kærlighed for voksne', origi
   await mor.getByText('Ingen forbindelse. Prøv igen om lidt.').waitFor(); await druk(mor).waitFor(); a.ok(stored('movie_580175'));
   // Put away with a connection, it is removed
   await button(mor, 'Fjern Druk for alle').click(); await away(true); await eventually(async () => stored('movie_580175'), false); await away(false); await druk(mor).waitFor({ state: 'detached' });
+  // Two removals right after each other, with the app open: the first is done at once, the second when "Fortryd" has run out
+  await far.reload(); await far.locator('#movie_9').waitFor(); await add(far, 'druk', 'Druk'); await button(far, 'Tilføj Druk').click(); await eventually(async () => stored('movie_580175'), true); await druk(far).waitFor();
+  await button(far, 'Fjern Kærlighed for voksne for alle').click(); await button(far, 'Fjern Druk for alle').click();
+  await eventually(async () => stored('movie_9'), false); a.ok(stored('movie_580175'), 'removed before "Fortryd" had run out');
+  await button(far, 'Fortryd').waitFor({ state: 'detached', timeout: 10000 }); await eventually(async () => stored('movie_580175'), false);
   await mor.goto(SITE + '?x#familie=' + 'A'.repeat(22)); await mor.getByText('Linket passer ikke').waitFor();
 
   // The demo, also on a small phone
