@@ -2,6 +2,8 @@
 
 Reviewed: 2027-01-01 · 23 files · Nearly ready: answers, privacy and the relay are sound; one rare fault when a shared link opens in a tab already in use, and one contradiction in the spec, must be closed first
 Commit: 64a325e5aa31e8c98e5a66b1d34ba476047a2918
+Reviewed: 2027-01-01 · 4 files · Follow-up, ready: findings 1 and 2 are solved and nothing new to fix was found; 3 and 4 never block and stay open for the backlog
+Commit: 98ef4d5b59c18c99c697d3ff167b8c937cf131af
 
 ## Findings
 
