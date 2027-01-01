@@ -11,7 +11,7 @@
     set: (k, v) => { try { localStorage.setItem(spot + k, v); } catch (e) { /* private browsing: asked again next time */ } }
   };
   const remembered = k => { try { return JSON.parse(memory.get(k)) || []; } catch (e) { return []; } };
-  const s = { store: null, sync: null, code: '', me: '', family: null, type: '', sort: 'new', hidden: [], told: [], strips: null, leaving: null };
+  const s = { store: null, sync: null, code: '', me: '', family: null, type: '', sort: 'new', hidden: [], told: [], strips: null, leaving: null, goTo: '' };
 
   /* Builds elements; text is always text, never markup, whatever a title or a name contains. */
   function h(tag, props, ...kids) {
@@ -149,7 +149,7 @@
           t.overview && h('p', { className: 'about' }, t.overview),
           h('button', { className: 'more', id: 'more-' + t.id, 'aria-label': 'Mere om ' + t.title, onclick: () => titleSheet(t) }, 'Mere om ' + (t.type === 'tv' ? 'serien' : 'filmen')))),
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
-      !own && answers(t, mine),
+      own ? h('div', { className: 'answers' }, h('button', { className: 'answer', id: 'tell-' + t.id, 'aria-label': 'Fortæl familien om ' + t.title, onclick: () => tell(t) }, 'Fortæl familien')) : answers(t, mine),
       h('div', { className: 'foot' }, streamsOn(t),
         own ? h('button', { className: 'quiet', 'aria-label': 'Fjern ' + t.title + ' for alle', onclick: () => remove(t) }, 'Fjern')
           : h('button', { className: 'quiet', 'aria-label': 'Skjul ' + t.title + ' for mig', onclick: () => hide(t) }, 'Skjul')));
@@ -193,6 +193,14 @@
       h('button', { className: 'main add', id: 'add', onclick: addSheet }, 'Anbefal noget'));
     s.strips = Object.fromEntries(s.family.titles.map(t => [t.id, L.interest(t, s.family.members, s.me)]));
     if (focus && document.getElementById(focus)) document.getElementById(focus).focus({ preventScroll: true });
+    if (s.goTo) land();
+  }
+  /* Somebody was sent here from "Fortæl familien": straight to that title, also if they had hidden it. */
+  function land() {
+    const id = s.goTo; s.goTo = '';
+    if (!s.family.titles.some(t => t.id === id)) return toast('Den er ikke på listen længere.');
+    if (s.hidden.includes(id)) show(id);
+    document.getElementById(id).scrollIntoView();
   }
 
   /* ---- dialogs ---- */
@@ -321,11 +329,14 @@
     const d = sheet('Anbefal noget', { tall: true }, field, info, hits); field.focus();
   }
   const link = () => location.origin + location.pathname + '#familie=' + s.code;
-  function invite() {
-    if (isDemo) return toast('Invitationer virker først i den rigtige udgave.');
-    if (navigator.share) return navigator.share({ title: 'Den skal ses', text: 'Vores fælles liste over film og serier', url: link() }).catch(() => {});
-    return navigator.clipboard.writeText(link()).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', link()));
+  function send(what) {
+    if (isDemo) return toast('Man kan først dele i den rigtige udgave.');
+    if (navigator.share) return navigator.share(what).catch(() => {});
+    return navigator.clipboard.writeText(what.url).then(() => toast('Linket er kopieret.'), () => prompt('Kopiér linket:', what.url));
   }
+  const invite = () => send({ title: 'Den skal ses', text: 'Vores fælles liste over film og serier', url: link() });
+  /* Only the link: everything worth saying is on the card Messenger makes of it. */
+  const tell = t => send({ title: t.title, url: L.shareLink(window.DSS_CONFIG.relay, /\/beta\/[^/]*$/.test(location.pathname), s.code, t.id) });
   function familySheet() {
     const d = sheet('Familien', {}, h('div', { className: 'stack' },
       h('p', {}, 'Alle med linket kan se listen og stemme. Del det kun med familien.'),
@@ -362,7 +373,7 @@
   }
   async function enter(code) {
     s.code = code; s.store = isDemo ? window.Store.demo(window.Demo.family) : window.Store.firestore(window.DSS_CONFIG.projectId, code, window.DSS_CONFIG.base);
-    s.family = null; s.strips = null; s.leaving = null; s.entered = false; s.hidden = hidden(); s.told = remembered('told');
+    s.goTo = L.titleFrom(location.hash); s.type = ''; s.family = null; s.strips = null; s.leaving = null; s.entered = false; s.hidden = hidden(); s.told = remembered('told');
     const sync = window.Sync.start(s.store, () => { if (s.sync === sync) draw(); });
     s.sync = sync;
     await sync.refresh();
@@ -392,7 +403,7 @@
   window.addEventListener('hashchange', () => {
     const code = L.codeFrom(location.hash);
     if (isDemo !== /^#demo/.test(location.hash) && !window.DSS_DEMO) return location.reload();   // between the demo and a family
-    if (code && code !== s.code) open();
+    if (code && (code !== s.code || L.titleFrom(location.hash))) open();
   });
   open();
 })();

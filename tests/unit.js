@@ -15,6 +15,12 @@ test('the code is read from the link, and only a whole one', () => {
   a.equal(L.codeFrom('#familie=' + c), c); a.equal(L.codeFrom('#x=1&familie=' + c + '&y=2'), c);
   a.equal(L.codeFrom('#familie=' + c.slice(1)), ''); a.equal(L.codeFrom('#familie=' + c + 'x'), ''); a.equal(L.codeFrom(''), ''); a.equal(L.codeFrom(undefined), '');
 });
+test('a shared title is read from the link, beside the code', () => {
+  const code = 'A'.repeat(22), hash = '#familie=' + code + '&film=tv_7';
+  a.equal(L.codeFrom(hash), code); a.equal(L.titleFrom(hash), 'tv_7');
+  for (const bad of ['', undefined, '#familie=' + code, '#film=person_1', '#film=movie_1x', '#film=movie_']) a.equal(L.titleFrom(bad), '');
+  a.equal(L.shareLink('https://r', true, code, 'tv_7'), 'https://r/del/beta/' + code + '/tv_7'); a.equal(L.shareLink('https://r', false, code, 'tv_7'), 'https://r/del/' + code + '/tv_7');
+});
 test('a tap answers, another answer takes its place, the same one takes it back', () => {
   a.equal(L.nextVote(0, L.hatted(4)), 14); a.equal(L.nextVote(14, L.hatted(2)), 12); a.equal(L.nextVote(14, 14), 0); a.equal(L.nextVote(L.WANT, 15), 15, 'hats replace "vil se den"'); a.equal(L.nextVote(2, 2), 0);
   a.deepEqual([1, 2, -1, 0, 11, 15].map(L.hatsOf), [0, 0, 0, 0, 1, 5]);

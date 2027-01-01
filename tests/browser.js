@@ -76,7 +76,11 @@ let aboutIsDown = false;
   // Somebody else in the family, from the link
   const far = await phone(); await far.goto(link); await button(far, 'Mor').waitFor(); await far.getByLabel('Skriv dit navn').fill('Far'); await button(far, 'Det er mig').click();
   await druk(far).getByText('Mor anbefaler den', { exact: true }).waitFor(); a.equal(await druk(far).getByText('Fjern').count(), 0, 'only the one who added it can remove it');
-  a.equal(await druk(mor).locator('.answer').count(), 0, 'whoever recommended it has nothing to take back');
+  a.equal(await druk(mor).locator('.want, .give').count(), 0, 'whoever recommended it has nothing to take back');
+  // "Fortæl familien" is for whoever recommended it, and sends one link to that title
+  a.equal(await druk(far).getByText('Fortæl familien').count(), 0);
+  await mor.evaluate(() => { navigator.share = async what => { window.sent = what; }; }); await button(mor, 'Fortæl familien om Druk').click();
+  a.deepEqual(await mor.evaluate(() => window.sent), { title: 'Druk', url: 'https://relay.test/del/' + code + '/movie_580175' });
   // Wants to see it: Mor is told, once. Then he has seen it, and the answer takes the place of the wish
   await far.locator('#want-movie_580175').click(); await druk(far).getByText('Du vil se den!').waitFor(); await far.locator('.strip.fresh').waitFor({ state: 'attached' }); await druk(far).getByText('Mor anbefaler den', { exact: true }).waitFor(); await eventually(() => far.locator('#want-movie_580175').getAttribute('aria-pressed'), 'true');
   await new Promise(r => setTimeout(r, 300)); await mor.reload(); await mor.getByText('Far vil se Druk, som du anbefalede.').waitFor(); await druk(mor).getByText('Far vil se den!').waitFor(); a.equal(await mor.locator('.strip.fresh').count(), 0, 'a strip that was there already lies still'); await shot(mor, 'news');
@@ -92,6 +96,13 @@ let aboutIsDown = false;
   await mor.reload(); await druk(mor).getByLabel('2 af 5 hatte').waitFor(); a.equal(await mor.locator('.card').count(), 2);
   await button(mor, 'Serier').click(); a.equal(await mor.locator('.card').count(), 1); await button(mor, 'Alle').click();
   await mor.locator('#hat5-tv_7').click(); await mor.getByLabel('Rækkefølge').selectOption('best'); await eventually(() => mor.locator('.card').evaluateAll(x => x.map(e => e.id)), ['tv_7', 'movie_580175']);
+  // From the card in the thread: straight to that title, also when it is further down, filtered away or hidden
+  const top = async (p, id) => Math.round((await p.locator(id).boundingBox()).y), filmLink = link + '&film=movie_580175';
+  await far.setViewportSize({ width: 390, height: 500 }); await button(far, 'Skjul Druk for mig').click(); await druk(far).waitFor({ state: 'detached' });
+  await far.goto(SITE + '?film' + filmLink.slice(filmLink.indexOf('#'))); await druk(far).waitFor(); await eventually(async () => await top(far, '#movie_580175') < 200, true); a.equal(far.url().includes('film='), false);
+  await button(far, 'Serier').click(); await far.evaluate(h => { location.hash = h; }, filmLink.slice(filmLink.indexOf('#'))); await druk(far).waitFor();
+  await far.evaluate(h => { location.hash = h; }, link.slice(link.indexOf('#')) + '&film=movie_404'); await far.getByText('Den er ikke på listen længere.').waitFor(); await far.setViewportSize({ width: 390, height: 844 });
+  const ny = await phone(); await ny.goto(filmLink); await button(ny, 'Mor').click(); await druk(ny).waitFor(); await ny.close();
   await shot(mor, 'list'); a.ok(await wide(mor) <= 0, 'the page is wider than the phone');
 
   // Quick taps end where the last tap left them

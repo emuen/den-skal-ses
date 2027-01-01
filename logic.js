@@ -15,6 +15,9 @@
   };
   const newCode = () => random(22), newPerson = () => 'p' + random(10);
   const codeFrom = hash => (/[#&]familie=([A-Za-z0-9]{22})(?=&|$)/.exec(hash || '') || [])[1] || '';
+  const titleFrom = hash => (/[#&]film=((?:movie|tv)_\d{1,10})(?=&|$)/.exec(hash || '') || [])[1] || '';
+  /* What is sent to the family's thread: a page at the relay, which Messenger makes a card of (relay/worker.js). */
+  const shareLink = (relay, beta, code, id) => relay + '/del/' + (beta ? 'beta/' : '') + code + '/' + id;
 
   /* One answer per person: "vil se den" goes away by itself when you have seen it and give it hats. Tapping the
      answer you already gave takes it back. */
@@ -136,6 +139,6 @@
     return plain((v.mapValue || {}).fields);
   }
 
-  const api = { RECOMMENDS, WANT, hatted, hatsOf, newCode, newPerson, codeFrom, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, streaming, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
+  const api = { RECOMMENDS, WANT, hatted, hatsOf, newCode, newPerson, codeFrom, titleFrom, shareLink, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, streaming, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);
