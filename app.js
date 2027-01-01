@@ -86,49 +86,80 @@
   const kind = t => (t.type === 'tv' ? 'Serie' : 'Film') + (t.year ? ' · ' + t.year : '');
   const posters = new Map();   // kept between redraws, so pictures don't blink when somebody votes
   function poster(t, size) {
-    const key = size + t.poster; if (t.poster && size === 'w185' && posters.has(key)) return posters.get(key);
-    const blank = () => h('div', { className: 'poster blank ink' + [...t.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 3, 'aria-hidden': 'true' }, t.title);
+    const key = size + t.poster; if (t.poster && size === 'w342' && posters.has(key)) return posters.get(key);
+    const blank = () => h('div', { className: 'poster blank ink' + [...t.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2, 'aria-hidden': 'true' }, t.title);
     if (!t.poster) return blank();
     const img = h('img', { className: 'poster', alt: '', loading: 'lazy', src: C.poster(t, size) });
     img.addEventListener('error', () => { const b = blank(); posters.set(key, b); img.replaceWith(b); });
     posters.set(key, img); return img;
   }
-  /* A star is drawn, not typed, so it looks the same on every phone. */
-  function star(filled) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'star' + (filled ? ' filled' : '')); svg.setAttribute('aria-hidden', 'true');
-    shape.setAttribute('d', 'M12 2l3 7 7.5.6-5.7 4.9 1.8 7.3L12 17.9l-6.6 3.9 1.8-7.3L1.5 9.6 9 9z'); svg.append(shape);
-    return svg;
+  /* The hat is drawn, not typed, so it looks the same on every phone. Its colours come from where it stands (style.css). */
+  const CROWN = 'M21 40C21 27 24 14 31 9C36 5.5 42 9.5 49 9.5C56 9.5 62 5 68 9C75 14 78 27 79 40';
+  const BRIM = 'M3 43C12 37 30 41 50 41C70 41 86 36 97 40C95 51 76 56 50 56C26 56 7 53 3 43z';
+  const BAND = 'M20.5 41L22 32Q50 37.5 78 32L79.5 41Q50 47 20.5 41z';
+  function svg(tag, attributes, ...content) {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attributes).forEach(([k, v]) => e.setAttribute(k, v)); e.append(...content);
+    return e;
   }
-  const FIVE = [1, 2, 3, 4, 5];
-  function rating(r) {
-    return h('li', {}, r.name + ' ', h('span', { className: 'stars', role: 'img', 'aria-label': r.stars + ' af 5 stjerner' }, FIVE.map(n => star(n <= r.stars))));
+  function hat(filled, number) {
+    return svg('svg', { viewBox: '0 0 100 60', class: 'hat' + (filled ? ' filled' : ''), 'aria-hidden': 'true' },
+      svg('path', { d: CROWN }), svg('path', { d: BRIM }),
+      ...(filled ? [svg('path', { d: BAND, class: 'band' })] : []),
+      ...(number ? [svg('text', { x: 50, y: 31, 'text-anchor': 'middle' }, String(number))] : []));
   }
-  /* Seen it: one to five stars, also from whoever recommends it. Not seen it: "Vil se den", which is no longer offered to
+  const counted = n => n + (n === 1 ? ' hat' : ' hatte');
+  /* One hat for each person, with how many they give in it. No number: recommended, without saying how good. */
+  const rack = people => h('ul', { className: 'rack' }, people.map(p => h('li', {},
+    h('span', { role: 'img', 'aria-label': p.hats ? p.hats + ' af 5 hatte' : 'Har ikke givet hatte' }, hat(true, p.hats)), h('span', {}, p.name))));
+  function verdict(v) {
+    if (!v.split) return h('div', { className: 'verdict' }, h('p', { className: 'say' }, v.line), rack(v.likes));
+    return h('div', { className: 'verdict split' }, h('p', { className: 'say' }, 'Delte meninger'),
+      h('div', { className: 'sides' },
+        h('div', {}, h('p', {}, v.line), rack(v.likes)),
+        h('div', { className: 'others' }, h('p', {}, 'Ikke lige for alle'), rack(v.others))));
+  }
+  /* Seen it: one to five hats, also from whoever recommends it. Not seen it: "Vil se den", which is no longer offered to
      somebody who has. */
   function answers(t, mine) {
-    const given = L.starsOf(mine), seen = given > 0 || mine === L.RECOMMENDS || t.by === s.me;
+    const given = L.hatsOf(mine), seen = given > 0 || mine === L.RECOMMENDS || t.by === s.me, wants = mine === L.WANT;
     const give = n => h('button', {
-      id: 'star' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' stjerne' : ' stjerner'), 'aria-pressed': String(n === given),
-      onclick: () => vote(t, L.starred(n))
-    }, star(n <= given));
+      id: 'hat' + n + '-' + t.id, 'aria-label': counted(n), 'aria-pressed': String(n === given), onclick: () => vote(t, L.hatted(n))
+    }, hat(n <= given));
     const want = () => h('button', {
-      className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT)
-    }, 'Vil se den');
+      className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(wants), onclick: () => vote(t, L.WANT)
+    }, wants ? 'Du vil se den' : 'Vil se den');
     return h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title },
-      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : seen ? 'Hvor god?' : 'Set den?'), h('div', { className: 'give' }, FIVE.map(give))),
+      h('p', { className: 'ask' }, given ? 'Du gav ' + counted(given) : seen ? 'Hvor god?' : 'Set den?'),
+      h('div', { className: 'give' }, [1, 2, 3, 4, 5].map(give)),
       !seen && want());
   }
+  /* Length and where to see it, straight on the card: few ever open the page about a title. Asked for when the card comes
+     near the screen, and kept between redraws like the posters. If it can't be fetched, the card does without. */
+  const facts = new Map();
+  const near = new IntersectionObserver(seen => seen.filter(x => x.isIntersecting).forEach(x => { near.unobserve(x.target); x.target.fill(); }), { rootMargin: '600px' });
+  function factsOf(t) {
+    if (facts.has(t.id)) return facts.get(t.id);
+    const what = h('p', { className: 'facts' }, kind(t)), where = h('p', { className: 'facts where' }), box = h('div', {}, what, where);
+    const nowhere = () => where.remove();   // its line was kept free, so the card doesn't jump when there is something
+    box.fill = async () => {
+      try {
+        const more = await theCatalog().about(t), places = more.where.filter(([how]) => how === 'Streaming' || how === 'Gratis').flatMap(([, x]) => x);
+        if (more.length) what.textContent = kind(t) + ' · ' + more.length;
+        if (places.length) where.textContent = 'Ses på ' + places.slice(0, 2).join(' og ') + (places.length > 2 ? ' m.fl.' : ''); else nowhere();
+      } catch (e) { facts.delete(t.id); nowhere(); }
+    };
+    facts.set(t.id, box); near.observe(box); return box;
+  }
   function card(t) {
-    const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me);
+    const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, want = L.interest(t, m, s.me);
     const fresh = s.strips && want && s.strips[t.id] !== want;   // stuck on once, not at every redraw
     return h('li', { className: 'card', id: t.id },
-      h('div', { className: 'verdict' + (v.split ? ' split' : '') }, h('p', { className: 'say' }, v.text), v.detail && h('p', {}, v.detail),
-        v.ratings.length > 0 && h('ul', { className: 'ratings' }, v.ratings.map(rating))),
-      h('div', { className: 'film' }, poster(t, 'w185'),
+      verdict(L.verdict(t, m, s.me)),
+      h('div', { className: 'film' }, poster(t, 'w342'),
         h('div', {},
           h('h2', {}, t.title),
-          h('p', { className: 'facts' }, kind(t)),
+          factsOf(t),
           t.overview && h('p', { className: 'about' }, t.overview),
           h('button', { className: 'more', id: 'more-' + t.id, 'aria-label': 'Mere om ' + t.title, onclick: () => titleSheet(t) }, 'Mere om ' + (t.type === 'tv' ? 'serien' : 'filmen')))),
       want && h('p', { className: 'strip' + (fresh ? ' fresh' : '') }, want),
@@ -143,7 +174,7 @@
     return h('div', { className: 'news', role: 'status' }, h('div', {}, items.slice(0, 3).map(n => h('p', {}, n.text)), items.length > 3 && h('p', {}, 'Og ' + (items.length - 3) + ' mere.')),
       h('button', { className: 'quiet', id: 'told', onclick: () => { s.told = [...s.told, ...items.flatMap(n => n.keys)]; memory.set('told', JSON.stringify(s.told)); draw(); } }, 'OK'));
   }
-  const credit = () => h('p', { className: 'credit' }, !isDemo && h('img', { alt: '', onerror: e => e.target.remove(), src: 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB.');
+  const credit = () => h('p', { className: 'credit' }, !isDemo && h('img', { alt: '', onerror: e => e.target.remove(), src: 'https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg' }), 'This product uses the TMDB API but is not endorsed or certified by TMDB. Streamingtjenester fra JustWatch.');
 
   /* What this person has on the list: not what they have hidden or are just taking off. */
   const visible = () => s.family.titles.filter(t => (t.by === s.me || !s.hidden.includes(t.id)) && !(s.leaving && s.leaving.id === t.id));
@@ -167,11 +198,11 @@
     if (!s.family.members[s.me]) return whoAreYou();
     const titles = visible(), list = L.arrange(titles, s.type, s.sort), focus = document.activeElement && document.activeElement.id;
     $app.replaceChildren(
-      h('header', { className: 'top' }, h('div', { className: 'wrap' }, h('h1', {}, 'Den skal ses'), h('button', { className: 'me', id: 'me', 'aria-label': 'Du er ' + s.family.members[s.me].name + '. Åbn familien', onclick: familySheet }, s.family.members[s.me].name))),
+      h('header', { className: 'top' }, h('div', { className: 'wrap' }, h('h1', {}, 'Den skal ses'), h('button', { className: 'me', id: 'me', 'aria-label': 'Du er ' + s.family.members[s.me].name + '. Åbn familien', onclick: familySheet }, s.family.members[s.me].name)),
+        titles.length > 0 && filterBar()),
       h('main', { className: 'wrap' },
         s.sync.offline && h('p', { className: 'note' }, 'Ingen forbindelse. Du ser listen, som den var sidst.'),
         newsNote(),
-        titles.length > 0 && filterBar(),
         list.length ? h('ul', { className: 'list' }, list.map(card)) : emptyNote(titles),
         credit()),
       h('button', { className: 'main add', id: 'add', onclick: addSheet }, 'Anbefal noget'));

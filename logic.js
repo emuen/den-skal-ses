@@ -1,11 +1,11 @@
 /* The rules of the list, without screen or network, so they can be tested on their own. */
 "use strict";
 (function (root) {
-  /* What one person can have said about a title. Stars are stored as 11 to 15, so they can't be mistaken for the others.
+  /* What one person can have said about a title. Hats are stored as 11 to 15, so they can't be mistaken for the others.
      Anything else stored is no answer. */
-  const RECOMMENDS = 1, WANT = 2, STARS = 10;
-  const starred = stars => STARS + stars;
-  const starsOf = vote => (vote > STARS ? vote - STARS : 0);
+  const RECOMMENDS = 1, WANT = 2, HATS = 10;
+  const hatted = hats => HATS + hats;
+  const hatsOf = vote => (vote > HATS ? vote - HATS : 0);
 
   const random = n => {
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', out = [];
@@ -15,16 +15,16 @@
   const newCode = () => random(22), newPerson = () => 'p' + random(10);
   const codeFrom = hash => (/[#&]familie=([A-Za-z0-9]{22})(?=&|$)/.exec(hash || '') || [])[1] || '';
 
-  /* One answer per person: "vil se den" goes away by itself when you have seen it and give it stars. Tapping the
-     answer you already gave takes it back. Whoever put the title on the list then still recommends it, only without stars. */
+  /* One answer per person: "vil se den" goes away by itself when you have seen it and give it hats. Tapping the
+     answer you already gave takes it back. Whoever put the title on the list then still recommends it, only without hats. */
   const nextVote = (now, tapped, own) => (now !== tapped ? tapped : own ? RECOMMENDS : 0);
   const withVote = (title, person, vote) => {
     const votes = Object.assign({}, title.votes);
     if (vote) votes[person] = vote; else delete votes[person];
     return Object.assign({}, title, { votes });
   };
-  /* How much the family likes it. Three stars count neither for nor against; a recommendation without stars is worth four. */
-  const worth = vote => (starsOf(vote) ? starsOf(vote) - 3 : vote === RECOMMENDS ? 1 : 0);
+  /* How much the family likes it. Three hats count neither for nor against; a recommendation without hats is worth four. */
+  const worth = vote => (hatsOf(vote) ? hatsOf(vote) - 3 : vote === RECOMMENDS ? 1 : 0);
   const score = title => Object.values(votesOf(title)).reduce((sum, vote) => sum + worth(vote), 0);
 
   function arrange(titles, type, sort) {
@@ -32,10 +32,10 @@
     return titles.filter(t => !type || t.type === type)
       .sort(sort === 'best' ? (a, b) => score(b) - score(a) || newest(a, b) : newest);
   }
-  /* Whoever put a title on the list recommends it, with or without stars: they can't say anything less, only remove the title. */
+  /* Whoever put a title on the list recommends it, with or without hats: they can't say anything less, only remove the title. */
   function votesOf(title) {
     const votes = Object.assign({}, title.votes);
-    if (title.by && !starsOf(votes[title.by])) votes[title.by] = RECOMMENDS;
+    if (title.by && !hatsOf(votes[title.by])) votes[title.by] = RECOMMENDS;
     return votes;
   }
   const list = who => (who.length < 2 ? who.join('') : who.slice(0, -1).join(', ') + ' og ' + who.at(-1));
@@ -44,20 +44,25 @@
     const votes = votesOf(title);
     return Object.keys(votes).filter(p => said(votes[p], p))
       .sort((a, b) => (b === me) - (a === me) || nameOf(members, a).localeCompare(nameOf(members, b), 'da'))
-      .map(p => ({ name: p === me ? 'du' : nameOf(members, p), vote: votes[p] }));
+      .map(p => ({ id: p, name: p === me ? 'du' : nameOf(members, p), vote: votes[p] }));
   }
   const people = (title, vote, members, me) => voters(title, members, me, v => v === vote).map(p => p.name);
   const nameOf = (members, p) => (members[p] && members[p].name) || 'en i familien';
   const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 
-  /* What the family thinks. One recommendation is enough for full strength; the colour changes only when somebody has seen it
-     and didn't like it (one or two stars). "Vil se den" never touches the verdict. Stars are always shown with who gave them. */
+  /* What the family thinks. One recommendation is enough for full strength. Opinions are split only when somebody else has
+     seen it and gives one or two hats. "Vil se den" never touches it. Hats are always shown with who gave them; whoever
+     recommends comes first, also without hats. */
   function verdict(title, members, me) {
-    const yes = voters(title, members, me, (vote, p) => vote === RECOMMENDS || p === title.by).map(p => p.name);
-    const line = (yes.length > 3 ? yes.length : capital(list(yes))) + ' anbefaler den';
-    const ratings = voters(title, members, me, vote => starsOf(vote)).map(p => ({ name: capital(p.name), stars: starsOf(p.vote) }));
-    const split = ratings.some(r => r.stars < 3);
-    return { split, text: split ? 'Delte meninger' : line, detail: split ? line + '.' : '', ratings };
+    const recommends = (vote, p) => vote === RECOMMENDS || p === title.by;
+    const yes = voters(title, members, me, recommends).map(p => p.name);
+    const all = voters(title, members, me, (vote, p) => hatsOf(vote) || recommends(vote, p)).sort((a, b) => (b.id === title.by) - (a.id === title.by));
+    const low = p => hatsOf(p.vote) > 0 && hatsOf(p.vote) < 3 && p.id !== title.by;
+    const shown = p => ({ name: capital(p.name), hats: hatsOf(p.vote) });
+    return {
+      line: (yes.length > 3 ? yes.length : capital(list(yes))) + ' anbefaler den', split: all.some(low),
+      likes: all.filter(p => !low(p)).map(shown), others: all.filter(low).map(shown)
+    };
   }
   const interest = (title, members, me) => { const who = people(title, WANT, members, me); return who.length ? capital(list(who)) + ' vil se den!' : ''; };
 
@@ -137,6 +142,6 @@
     return plain((v.mapValue || {}).fields);
   }
 
-  const api = { RECOMMENDS, WANT, starred, starsOf, newCode, newPerson, codeFrom, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
+  const api = { RECOMMENDS, WANT, hatted, hatsOf, newCode, newPerson, codeFrom, nextVote, withVote, score, arrange, verdict, interest, news, justwatch, fromTmdb, fromDetails, spellings, mergeHits, fields, plain };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);

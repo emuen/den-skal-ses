@@ -1,6 +1,6 @@
 # Den skal ses: project guide
 
-A shared list where one family recommends films and series to each other and those who have seen them give one to five stars. The app is in Danish, used mostly on phones. Plain HTML, CSS and JavaScript on GitHub Pages, nothing to build; the list is stored in Firestore (Firebase's free plan) and titles are found through TMDB. The owner is a product manager, not a coder: explain in plain words, keep replies short.
+A shared list where one family recommends films and series to each other and those who have seen them give one to five hats. The app is in Danish, used mostly on phones. Plain HTML, CSS and JavaScript on GitHub Pages, nothing to build; the list is stored in Firestore (Firebase's free plan) and titles are found through TMDB. The owner is a product manager, not a coder: explain in plain words, keep replies short.
 
 This file is read in every session, so it holds only what every session needs. **Read the part for the job before you start it:**
 
