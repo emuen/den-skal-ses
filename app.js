@@ -104,13 +104,20 @@
   function rating(r) {
     return h('li', {}, r.name + ' ', h('span', { className: 'stars', role: 'img', 'aria-label': r.stars + ' af 5 stjerner' }, FIVE.map(n => star(n <= r.stars))));
   }
-  /* Seen it: one to five stars. Not seen it: "Vil se den", which is no longer offered to somebody who has. */
+  /* Seen it: one to five stars. Not seen it: "Vil se den", which is no longer offered to somebody who has: they have given
+     stars, or recommend it too because they added it at the same moment as somebody else. */
   function answers(t, mine) {
-    const given = L.starsOf(mine);
+    const given = L.starsOf(mine), seen = given > 0 || mine === L.RECOMMENDS;
+    const give = n => h('button', {
+      id: 'star' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' stjerne' : ' stjerner'), 'aria-pressed': String(n === given),
+      onclick: () => vote(t, L.starred(n))
+    }, star(n <= given));
+    const want = () => h('button', {
+      className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT)
+    }, 'Vil se den');
     return h('div', { className: 'answers', role: 'group', 'aria-label': 'Hvad siger du til ' + t.title },
-      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : 'Set den?'),
-        h('div', { className: 'give' }, FIVE.map(n => h('button', { id: 'star' + n + '-' + t.id, 'aria-label': n + (n === 1 ? ' stjerne' : ' stjerner'), 'aria-pressed': String(n === given), onclick: () => vote(t, L.starred(n)) }, star(n <= given))))),
-      !given && h('button', { className: 'answer want', id: 'want-' + t.id, 'aria-pressed': String(mine === L.WANT), onclick: () => vote(t, L.WANT) }, 'Vil se den'));
+      h('div', { className: 'rate' }, h('span', {}, given ? 'Du gav' : seen ? 'Giv stjerner' : 'Set den?'), h('div', { className: 'give' }, FIVE.map(give))),
+      !seen && want());
   }
   function card(t) {
     const mine = (t.votes || {})[s.me] || 0, m = s.family.members, own = t.by === s.me, v = L.verdict(t, m, s.me), want = L.interest(t, m, s.me);
@@ -178,6 +185,7 @@
      that arrives a little later, so the sheet doesn't jump. */
   const SHEET_OUT = 220;   // milliseconds: as long as .going takes in style.css
   const DRAG_PART = 0.3, FLICK = 0.6;   // pulled this much of its height, or this fast (px per ms), it goes
+  const STILL = 100;   // milliseconds without moving: the finger has stopped, however fast it came
   function sheet(title, options, ...content) {
     const close = () => {
       if (d.classList.contains('going')) return;
@@ -194,7 +202,9 @@
     d.addEventListener('pointerdown', e => { pressedOutside = e.target === d; });
     d.addEventListener('click', e => { if (e.target === d && pressedOutside) close(); });
     pullable(d, top, close);
-    document.body.append(d); d.showModal(); return { close };
+    document.body.append(d); d.showModal();
+    d.append(document.getElementById('toast'));   // a "Fortryd" already on the screen must stay within reach
+    return { close };
   }
   function pullable(d, handle, close) {
     let pull = null;
@@ -211,7 +221,8 @@
     });
     const letGo = e => {
       if (!pull || e.pointerId !== pull.id) return;
-      const away = e.type === 'pointerup' && (pull.by > d.offsetHeight * DRAG_PART || pull.speed > FLICK);
+      const flicked = pull.speed > FLICK && e.timeStamp - pull.at < STILL;
+      const away = e.type === 'pointerup' && (pull.by > d.offsetHeight * DRAG_PART || flicked);
       pull = null; d.classList.remove('pulled');
       if (away) close(); else d.style.transform = '';
     };
@@ -222,11 +233,15 @@
   const outside = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
   /* More about one title. What is on the list already is there at once; the rest comes from TMDB. */
   async function titleSheet(t) {
-    const body = h('div', { className: 'about-title' }, titleFacts(t, null), h('p', { className: 'info', role: 'status' }, 'Henter mere …'));
+    const say = text => h('p', { className: 'info', role: 'status' }, text);
+    const body = h('div', { className: 'about-title' }, titleFacts(t, null), say('Henter mere …'));
     sheet(t.title, { tall: true }, body);
-    let more = null;
-    try { more = await theCatalog().about(t); } catch (e) { /* said below; the rest of the sheet still stands */ }
-    body.replaceChildren(titleFacts(t, more), ...(more ? [] : [h('p', { className: 'info', role: 'status' }, 'Resten kan ikke hentes lige nu. Prøv igen om lidt.')]), whereToSee(t, more), ...(more ? [whoIsIn(t, more)] : []));
+    try {
+      const more = await theCatalog().about(t);
+      body.replaceChildren(titleFacts(t, more), whereToSee(t, more), whoIsIn(t, more));
+    } catch (e) {
+      body.replaceChildren(titleFacts(t, null), say('Resten kan ikke hentes lige nu. Prøv igen om lidt.'), whereToSee(t, null));
+    }
   }
   function titleFacts(t, more) {
     const m = more || {}, overview = t.overview || m.overview;
@@ -245,7 +260,10 @@
   function whoIsIn(t, m) {
     const rows = [['Instruktør', m.directors], ['Skabt af', m.creators]].filter(([, x]) => x.length).map(([k, x]) => [k, x.join(', ')]);
     const cast = m.cast.map(p => h('li', {}, p.name, p.role && h('span', {}, ' som ' + p.role)));
-    return h('section', {}, (rows.length > 0 || cast.length > 0) && h('h3', {}, 'Hvem er med?'), rows.length > 0 && pairs(rows), cast.length > 0 && h('ul', { className: 'cast' }, cast),
+    return h('section', {},
+      (rows.length > 0 || cast.length > 0) && h('h3', {}, 'Hvem er med?'),
+      rows.length > 0 && pairs(rows),
+      cast.length > 0 && h('ul', { className: 'cast' }, cast),
       t.original && t.original !== t.title && h('p', { className: 'source' }, 'Originaltitel: ' + t.original),
       m.imdb && h('p', { className: 'source' }, outside(m.imdb, 'Se den på IMDb')));
   }

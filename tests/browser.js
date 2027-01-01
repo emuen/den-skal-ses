@@ -59,8 +59,16 @@ let aboutIsDown = false;
   await button(mor, 'Luk').click(); await gone();
   await openIt(); await mor.keyboard.press('Escape'); await gone();
   await openIt(); await mor.mouse.click(195, 30); await gone();
-  const pull = async by => { await mor.mouse.move(60 + 135, box.y + 12); await mor.mouse.down(); for (let i = 1; i <= 10; i++) { await mor.mouse.move(195, box.y + 12 + by * i / 10); await mor.waitForTimeout(25); } await mor.waitForTimeout(60); await mor.mouse.move(195, box.y + 12 + by); await mor.mouse.up(); };
-  await openIt(); await pull(60); await mor.waitForTimeout(400); a.equal((await sheet.boundingBox()).y, box.y, 'a short pull lets it fall back'); await pull(420); await gone();
+  /* Quickly down, and then still for a moment before letting go: it is how far that counts, not how fast it got there. */
+  const pull = async by => {
+    const top = box.y + 12;
+    await mor.mouse.move(195, top); await mor.mouse.down();
+    await mor.mouse.move(195, top + by / 2); await mor.mouse.move(195, top + by);
+    await mor.waitForTimeout(300); await mor.mouse.up();
+  };
+  await openIt(); await pull(60); await mor.waitForTimeout(400);
+  a.equal((await sheet.boundingBox()).y, box.y, 'a short pull lets it fall back');
+  await pull(420); await gone();
   // The relay can't answer: what the list knows is still there, and it says so
   aboutIsDown = true; await openIt(); await sheet.getByText('Resten kan ikke hentes lige nu').waitFor(); await sheet.getByText('English description.').waitFor(); await button(mor, 'Luk').click(); await gone(); aboutIsDown = false;
 
@@ -130,6 +138,7 @@ let aboutIsDown = false;
   await button(mor, 'Du er Mor. Åbn familien').click(); await button(mor, 'Far').click(); await pause(1800); db.delay = 0;
   a.deepEqual(answers('movie_9'), { [farId]: '1', [morId]: '1' });
   await button(mor, 'Du er Far. Åbn familien').click(); await button(mor, 'Mor').click();
+  await mor.locator('#star5-movie_9').waitFor(); a.equal(await mor.locator('#want-movie_9').count(), 0, 'whoever recommends it too is not asked to want it');
 
   // Shutting the app right after "Fjern" leaves the title; nothing removes it behind anybody's back later
   await button(mor, 'Fjern Druk for alle').click(); await mor.reload(); await druk(mor).waitFor(); await pause(400); a.ok(stored('movie_580175'));
@@ -149,6 +158,9 @@ let aboutIsDown = false;
   // The demo, also on a small phone
   const demo = await phone(); await demo.setViewportSize({ width: 320, height: 640 }); await demo.goto(SITE + '#demo'); await demo.locator('.card').first().waitFor(); a.equal(await demo.locator('.card').count(), 5); a.ok(await wide(demo) <= 0, 'the demo is wider than a small phone');
   const big = await phone(); await big.goto(SITE + '#demo'); await big.locator('.card').first().waitFor(); await shot(big, 'demo');
+  await button(demo, 'Skjul Druk for mig').click(); await button(demo, 'Mere om Slow Horses').click();
+  await button(demo, 'Fortryd').click(); await druk(demo).waitFor();   // still within reach with a sheet on top
+  await button(demo, 'Luk').click(); await demo.locator('dialog').waitFor({ state: 'detached' });
   await button(demo, 'Mere om Klaus').click(); await demo.getByText('J.K. Simmons').waitFor(); a.ok(await demo.locator('.inside').evaluate(e => e.scrollWidth <= e.clientWidth), 'the sheet is wider than a small phone'); await button(demo, 'Luk').click();
   await button(demo, 'Du er Far. Åbn familien').click(); await shot(demo, 'family');
   a.deepEqual(errors, []); a.ok(asked.length && !asked.some(x => x.includes('api.themoviedb.org') || x.includes(link.split('=')[1])), 'the browser must never ask TMDB itself, nor put the family code in an address');

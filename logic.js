@@ -79,7 +79,6 @@
     };
   }
 
-  /* What TMDB knows about one title, cut down to what the sheet about it shows. Anything may be missing. */
   /* "Netflix" and "Netflix Standard with Ads" are the same place to a family, so only the first is said. */
   function servicesOf(...lists) {
     const names = [...new Set(lists.flatMap(l => l || []).map(p => p.provider_name).filter(Boolean))];
@@ -90,6 +89,7 @@
     const hours = Math.floor(minutes / 60), rest = minutes % 60;
     return [hours && hours + ' t.', rest && rest + ' min.'].filter(Boolean).join(' ');
   }
+  /* What TMDB knows about one title, cut down to what the sheet about it shows. Anything may be missing. */
   function fromDetails(r) {
     const names = x => [...new Set((x || []).map(p => p.name).filter(Boolean))], credits = r.credits || {};
     const places = (((r['watch/providers'] || {}).results || {}).DK) || {}, imdb = r.imdb_id || (r.external_ids || {}).imdb_id || '';

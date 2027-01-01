@@ -17,7 +17,7 @@ Checked by: Unit, Browser
 - **THEN** the card says "Delte meninger" and "Mor anbefaler den.", and shows Ida's two stars
 
 ### Requirement: One answer each
-Everybody except whoever put the title on the list SHALL have one answer: one to five stars when they have seen it, or "Vil se den" when they haven't. A new answer SHALL take the place of the old one, and tapping your answer again SHALL take it back. "Vil se den" SHALL NOT be offered to somebody who has given stars.
+Everybody except whoever put the title on the list SHALL have one answer: one to five stars when they have seen it, or "Vil se den" when they haven't. A new answer SHALL take the place of the old one, and tapping your answer again SHALL take it back. "Vil se den" SHALL NOT be offered to somebody who has given stars or recommends it too.
 Checked by: Unit, Rules, Browser
 
 #### Scenario: From wish to opinion
