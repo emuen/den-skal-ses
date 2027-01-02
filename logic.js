@@ -23,6 +23,8 @@ const newCode = () => random(22),
 const codeFrom = (hash) => (/[#&]familie=([A-Za-z0-9]{22})(?=&|$)/.exec(hash || '') || [])[1] || '';
 const titleFrom = (hash) =>
   (/[#&]film=((?:movie|tv)_\d{1,10})(?=&|$)/.exec(hash || '') || [])[1] || '';
+/* Beta and the lab share a test family, and their links lead to beta. */
+const isTestSite = (path) => /\/(?:beta|lab)\/[^/]*$/.test(path);
 /* What is sent to the family's thread: a page at the relay, which Messenger makes a card of (relay/worker.js). With a title
    it leads to that one, without to the list. */
 const shareLink = (relay, beta, code, id) =>
@@ -251,6 +253,7 @@ export {
   newPerson,
   codeFrom,
   titleFrom,
+  isTestSite,
   shareLink,
   nextVote,
   withVote,

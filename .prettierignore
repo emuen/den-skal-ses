@@ -1,5 +1,6 @@
-# The harness has its own home (foundation), and .agents and .claude come from other tools.
+# The harness has its own home (foundation), .github comes with it, and .agents and .claude come from other tools.
 harness/
+.github/
 .agents/
 .claude/
 # Only code: words, settings and the pages that make pictures are left as they are written.

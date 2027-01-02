@@ -2,7 +2,7 @@
    Runs by itself in Claude Code (.claude/settings.json); by hand in a chat. A line starting with "!" comes first.
    Never fails the session: every problem is a line. */
 "use strict";
-const L = require('./lib.js'), U = require('./upkeep.js'), S = require('./self-check.js');
+const L = require('./lib.js'), U = require('./upkeep.js'), S = require('./self-check.js'), B = require('./lab.js');
 const say = t => console.log(t), minutes = t => Math.floor((Date.now() / 1000 - Number(t || 0)) / 60);
 
 function tools(c) {
@@ -26,7 +26,7 @@ function branch(c) {
   say('On branch ' + L.git('rev-parse', '--abbrev-ref', 'HEAD') + '.');
 }
 function github(c) {
-  const { work, experiment } = c.branches;
+  const { work } = c.branches;
   const [state, result, sha] = (L.run('gh', ['api', 'repos/' + c.repo + '/actions/workflows/checks.yml/runs?per_page=1&branch=' + work, '--jq', '.workflow_runs[0] | "\\(.status) \\(.conclusion) \\(.head_sha[0:7])"']) || '').split(' ');
   if (!state || state === 'null') say('GitHub checks: unknown');
   else if (state !== 'completed') say('GitHub checks: still running on ' + sha);
@@ -35,8 +35,6 @@ function github(c) {
   if (pulls) { say('Open pull requests, waiting for the owner:'); pulls.split('\n').forEach(p => say('  ' + p)); }
   const age = minutes(L.git('log', '-1', '--format=%ct', 'origin/' + work));
   if (age < 30) say('! Last push to ' + work + ' was ' + age + ' min ago: another session may be active. Pull before pushing.');
-  const lab = L.git('log', '-1', '--format=%ct', 'origin/' + experiment), days = Math.floor(minutes(lab) / 1440);
-  if (lab && days >= 7) say('! The ' + experiment + ' experiment has not changed for ' + days + ' days: ask the owner to keep it (merge into ' + work + ') or delete it.');
 }
 function main() {
   const c = L.config();
@@ -46,6 +44,7 @@ function main() {
     say('On ' + c.branches.work + ', not live yet:' + (note.length ? '' : ' nothing'));
     note.slice(0, 15).forEach(l => say('  ' + l.slice(0, 200)));
     if (note.length > 15) say('  … and ' + (note.length - 15) + ' more in ' + L.NOTE);
+    const lab = B.lines(c); if (lab.length) { say('In the lab, being tried:'); lab.forEach(l => say('  ' + l)); }
     U.main([]);
   }];
   steps.forEach(s => { try { s(); } catch (e) { say('! ' + e.message); } });

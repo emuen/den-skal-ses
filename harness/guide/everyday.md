@@ -4,24 +4,26 @@ The same in every project that uses the harness. Branch names below are the defa
 
 ## Where things are
 - **Production** = `main`. It changes only through a pull request that the owner merges. His tap on Merge is the approval.
-- **Beta** = `beta`. All everyday work, and the starting point for every review.
-- **Lab** = a `lab` branch, only while a bigger experiment runs that may be thrown away.
+- **Beta** = `beta`. What is agreed and waits to go live, and the starting point for every review.
+- **Lab** = `lab`. Beta with everything that is being tried on top. Put together by `node harness/run.js lab`, never by hand.
 
 `node harness/run.js start` gets a session onto an up-to-date beta and prints what is pending. In Claude Code it runs by itself; in a chat, run it by hand. Deal with lines starting with `!` first.
 
-## First: tweak or new behaviour?
-- **New feature, new or changed rule, or anything that touches what must never go wrong:** read `new-behaviour.md` in this folder and follow it. You challenge the idea and bring the edge cases, he decides, the spec is written and approved, and only then do you build.
-- **Small tweak, or a bug that breaks a rule that already exists:** straight to the fast loop.
-- **Lab:** no spec. It gets one when he wants it on beta.
+## First: what is it?
+- **Something to try** (a new feature, a new or changed rule, or a tweak to look or wording): in the lab, no spec. Read `lab.md` in this folder and follow it.
+- **Something he wants on beta:** features and rules need their spec and his yes before they get there, `new-behaviour.md`; tweaks need his yes.
+- **A bug that breaks a rule that already exists, or upkeep nobody notices:** straight to beta.
 
 Say what you think also about a tweak: if it works against a rule or makes something worse, tell him before you build it.
 
 ## The fast loop
-No full test run. Going live is a separate gate, only when the owner says so.
-1. Make the change on beta.
+On a try in the lab, steps 1 to 3 in `lab.md`. On beta:
+1. Make the change.
 2. Run the checks that fit it: `node harness/run.js check <name> ...`. Fix and repeat until they pass, **at most three tries at the same problem**, then stop and tell the owner what is in the way. Never make a check pass by weakening it.
 3. Commit and push.
-4. Add one line to the running note, `openspec/changes/next-release/proposal.md` under "## What Changes": what changed, and why if the owner said. Create it with `openspec new change next-release` if it doesn't exist. Lab gets no note until it is merged into beta.
+4. Add one line to the running note, `openspec/changes/next-release/proposal.md` under "## What Changes". Create it with `openspec new change next-release` if it doesn't exist. The line starts with what it is, and the harness check fails otherwise:
+   - `- New (rules: <requirement name>; <requirement name>): <what, and why if he said>`. The rules must be in the change's spec.
+   - `- Tweak: ...`, `- Fix: ...` or `- Upkeep: ...`. Never call something a tweak to get around the spec: the review looks for it.
 
 The owner tries it himself and replies in batches.
 

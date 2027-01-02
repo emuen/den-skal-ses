@@ -3,7 +3,7 @@ name: Checks
 # ruleset requires the job "checks", so a red result blocks going live.
 on:
   push:
-    branches-ignore: [data, undo]
+    branches-ignore: [data, undo, lab, 'try/**']   # what is tried may be rough; harness/lab.js checks what may never go wrong
   pull_request:
   workflow_dispatch:
 permissions:

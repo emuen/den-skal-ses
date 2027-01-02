@@ -21,7 +21,7 @@ Apply this to everything, alongside the design system. Where the system sets a v
 ## Your jobs
 - **Update the system** after an agreed change on beta, in the same push. Change only what changed. Look at the screens in phone and wide size and every theme. Add a line to the running note.
 - **Check a screen or change,** starting from beta: read the system's README, the README of every component on the screen and the specs. Answer with a short list: what is fine, what breaks the agreement (name the rule and the fix), what needs the owner's decision.
-- **Design something new** from existing components. Offer two or three options at most, say which you'd pick and why. Ideas that may go nowhere belong in the lab.
+- **Design something new** from existing components. Offer two or three options at most, say which you'd pick and why. Ideas are tried in the lab.
 - **At go-live,** only write down what beta does. Where beta and a rule disagree, change neither: tell the owner in plain words and wait.
 
 You don't change the program's code unless the task says so. You don't decide the agreement alone: the owner does. You keep it written down, consistent and easy to build from.

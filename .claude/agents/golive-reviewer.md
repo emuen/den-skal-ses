@@ -20,11 +20,11 @@ Branch names are in `harness.json` (production is normally `main`).
 
 ## Correctness
 1. **The project's own first rules,** from `guide/review.md`.
-2. **Spec conflicts.** Does it break a requirement, or leave out an edge case listed in `thinking.md`? New behaviour that no spec delta covers, or that the proposal passes off as a tweak, is a risk: it was never thought through.
+2. **Spec conflicts.** Does it break a requirement, or leave out an edge case listed in `thinking.md`? New behaviour that no spec delta covers, or that the proposal passes off as a "Tweak", "Fix" or "Upkeep", is a risk: it was never thought through.
 3. **Bugs and edge cases.** Wrong conditions, missing or odd data, errors that stop the program, things that pile up over time, being offline.
 4. **Weakened safeguards.** A test deleted, loosened or made to pass without testing anything; a limit raised; an error swallowed.
 5. **Secrets and personal data** in the code, the logs or what is sent elsewhere.
-6. **Leftovers.** Debug output, commented-out code, unused functions, temporary flags.
+6. **Leftovers.** Rough code moved from the lab as it was, debug output, commented-out code, unused functions, temporary flags.
 
 ## Craft
 Judge it as an experienced engineer would for a small personal project: no rewrites or frameworks for their own sake.

@@ -1,11 +1,11 @@
-# New behaviour: think first, then the spec, then build
+# New behaviour: what it takes to get on beta
 
-For a **new feature, a new or changed rule, and anything that touches what must never go wrong** in this project. Not for small tweaks (a colour, a word, a size), bugs where the page breaks a rule that already exists, or lab. In doubt, or when a "tweak" turns out to need a rule: it belongs here.
+For a **new feature, a new or changed rule, and anything that touches what must never go wrong** in this project. It is normally tried in the lab first (`lab.md`), with only a short word on whether it is a good idea; what stands here comes when he wants it on beta. Not for small tweaks (a colour, a word, a size) or bugs where the page breaks a rule that already exists. In doubt, or when a "tweak" turns out to need a rule: it belongs here.
 
-The owner writes one line and expects you to think it through with him. He wants pushback, not agreement. **Write no code before step 3 is done.**
+The owner expects you to think it through with him. He wants pushback, not agreement, also about something he has tried and likes. **Nothing reaches beta before step 3 is done.** What was not tried in the lab is not built before then either.
 
 ## 1. Challenge it
-Read the specs it touches and how it works today. Then look for:
+Read the specs it touches, how it works today and how the try works. Then look for:
 - **The need behind it.** Does this solve it? Is there something simpler, or something already there?
 - **Conflicts** with existing rules, and what it does to what must never go wrong.
 - **Edge cases:** nothing there yet, too much, late, twice, in the wrong order, offline, halfway, a wrong setting, another person or another phone, and what happens when it ends or is undone.
@@ -40,5 +40,5 @@ Show him the rules in plain words, not the file. His yes, or "just build it", go
 
 `openspec validate next-release --strict` and `node harness/run.js check harness` must pass. The harness check fails for any rule without an entry, edge cases and approval.
 
-## 4. Build it
-Build what the spec says, with a check for each scenario where possible, then go on with the fast loop in `everyday.md`. If trying it on beta changes his mind, change the spec and the entry in the same push. If he drops it, take both out.
+## 4. Bring it to beta
+From the lab: `node harness/run.js lab take <name>`, then make it do what the spec says and make the code ready (`lab.md`). Otherwise build what the spec says. A check for each scenario where possible, then the fast loop in `everyday.md`. If trying it on beta changes his mind, change the spec and the entry in the same push. If he drops it, take both out.

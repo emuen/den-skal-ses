@@ -39,6 +39,12 @@ test('a shared title is read from the link, beside the code', () => {
   a.equal(L.shareLink('https://r', false, code, 'tv_7'), 'https://r/del/' + code + '/tv_7');
   a.equal(L.shareLink('https://r', true, code), 'https://r/del/beta/' + code);
 });
+test('a link shared from beta or the lab belongs to the test family, one from the real site does not', () => {
+  for (const path of ['/den-skal-ses/beta/', '/den-skal-ses/beta/index.html', '/den-skal-ses/lab/'])
+    a.equal(L.isTestSite(path), true, path);
+  for (const path of ['/den-skal-ses/', '/den-skal-ses/index.html', '/lab/den-skal-ses/'])
+    a.equal(L.isTestSite(path), false, path);
+});
 test('the card for a link to the site has a picture that is published', () => {
   const fs = require('fs'),
     at = (f) => require('path').join(__dirname, '..', f),

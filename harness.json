@@ -3,7 +3,8 @@
   "repo": "emuen/den-skal-ses",
   "links": {
     "production": "https://emuen.github.io/den-skal-ses/",
-    "beta": "https://emuen.github.io/den-skal-ses/beta/"
+    "beta": "https://emuen.github.io/den-skal-ses/beta/",
+    "lab": "https://emuen.github.io/den-skal-ses/lab/"
   },
   "install": {
     "session": "npm ci --silent",
@@ -48,6 +49,11 @@
       "run": "node tests/browser.js"
     }
   ],
+  "lab": {
+    "checks": ["Stamp", "Store", "Sync"],
+    "stamp": "node tests/stamp.js --write",
+    "written": ["<!-- modules", "<!-- /modules -->"]
+  },
   "structure": {
     "layers": [
       { "name": "rules", "files": ["logic.js"] },

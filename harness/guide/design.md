@@ -8,7 +8,7 @@
 
 **In:** what is agreed and on beta, written as it stands ("the dial has four steps").
 
-**Never in:** experiments, open questions, dates, who decided what, names of mood boards or rounds of feedback, how it used to be. Working notes go in `design/notes.md`; decisions live in `openspec/changes/archive/`.
+**Never in:** what is being tried in the lab, open questions, dates, who decided what, names of mood boards or rounds of feedback, how it used to be. Working notes go in `design/notes.md`; decisions live in `openspec/changes/archive/`.
 
 **When things disagree:** the specs, beta and the running note win over the design system. If beta disagrees with a spec or the note, nobody picks a side: ask the owner.
 

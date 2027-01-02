@@ -1,10 +1,10 @@
 /* Sending a link to the family's thread. Only the link: everything worth saying is on the card Messenger makes of it. */
 import { message } from '../components/message.js';
-import { shareLink } from '../logic.js';
+import { isTestSite, shareLink } from '../logic.js';
 import { isDemo, session } from './session.js';
 
-const isBeta = () => /\/beta\/[^/]*$/.test(location.pathname);
-const linkTo = (id) => shareLink(window.DSS_CONFIG.relay, isBeta(), session.code, id);
+const linkTo = (id) =>
+  shareLink(window.DSS_CONFIG.relay, isTestSite(location.pathname), session.code, id);
 
 /* The phone's own share menu, or a copied link where there is none. */
 function send(what) {

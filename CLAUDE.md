@@ -7,7 +7,8 @@ This file is read in every session, so it holds only what every session needs. *
 | Before you... | Read |
 |---|---|
 | change anything | `harness/guide/everyday.md` |
-| add a feature, add or change a rule, or touch how answers are saved | `harness/guide/new-behaviour.md`: think it through with the owner and get the spec approved **before** building |
+| try something: a feature, a rule, a tweak to look or wording | `harness/guide/lab.md`: quick, in the lab, no spec |
+| bring a feature or rule to beta, or touch how answers are saved | `harness/guide/new-behaviour.md`: think it through with the owner and get the spec approved **first** |
 | change what it does | the spec for that area, `openspec/specs/<area>/spec.md` |
 | add or move code | `harness/guide/structure.md` |
 | change how it looks | `harness/guide/design.md`, then the design system in `design/system/` |
@@ -20,7 +21,8 @@ Specs say what it must do and why; past decisions are in `openspec/changes/archi
 ## Links
 - Production: https://emuen.github.io/den-skal-ses/
 - Beta: https://emuen.github.io/den-skal-ses/beta/
-- Demo with a made-up family: add `#demo` to either link
+- Lab, where things are tried: https://emuen.github.io/den-skal-ses/lab/
+- Demo with a made-up family: add `#demo` to any of them
 
 ## Rules for this project
 Only what is special here; the general rules are in `harness/guide/everyday.md`.
@@ -30,7 +32,7 @@ Only what is special here; the general rules are in `harness/guide/everyday.md`.
 - **The database is closed for new families** (31 December 2026). A new one is made by the owner in Firebase, never by opening the rule again.
 - **`firestore.rules` is not published by itself.** After a change it goes into both Firebase projects (Firestore Database → Rules): `den-skal-ses-beta` when it is on beta, `den-skal-ses` at go-live. By the owner, or in his Chrome when he asks.
 - **The relay is not published by itself either.** `relay/worker.js` runs as the Cloudflare Worker `den-skal-ses` in the owner's account. After a change it has to be put in there (Workers & Pages → den-skal-ses → Edit code → Deploy), by him or in his Chrome when he asks.
-- **Beta has a database of its own,** the Firebase project `den-skal-ses-beta`, with a made-up family. Only the real site's exact address uses the family's list (`config.js`). Try things on beta or in the demo, never in the real family.
+- **Beta has a database of its own,** the Firebase project `den-skal-ses-beta`, with a made-up family. The lab uses it too. Only the real site's exact address uses the family's list (`config.js`). Try things in the lab, on beta or in the demo, never in the real family.
 - **After changing a `.js` or `.css` file, run `node tests/stamp.js --write`,** so phones never mix old and new files. It also writes the list of files in `index.html`. The Stamp check fails otherwise, and Format does when the code isn't written out: `npx prettier --write .`
 - **Text from outside is always text,** never markup: use `h()` in `element.js`.
 - The rules check needs Google's emulator. It is skipped in sessions that can't download it and always runs on GitHub: look there before calling a rules change ready.
