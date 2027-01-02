@@ -40,6 +40,10 @@ Danish, short, as you would say it at home: "Far anbefaler den", "Ida og Oscar v
 | [Answers](components/Answers/README.md) | Hats when you have seen it, "Vil se den" when you haven't |
 | [Button](components/Button/README.md) | Main button, ordinary button, quiet button |
 | [Sheet](components/Sheet/README.md) | Everything that opens on top |
+| [Hat](components/Hat/README.md) | What somebody who has seen it thought, one to five |
+| [Poster](components/Poster/README.md) | The title's poster, or its name in print |
+| [People](components/People/README.md) | Who are you? |
+| [Message](components/Message/README.md) | A short line at the bottom, with "Fortryd" when it can be undone |
 
 ## Outside the app
 The invitation to the app shows a wide poster (1200 x 630, so that nothing is cut off) in Messenger: green, the name in paper-coloured slab type, the gold hat beside it, and a paper foot with five hats. The icon, in the tab and on the home screen, is the same gold hat on green. `design/share-card.js` makes both from `design/share-card.html` and `design/icon.html`. A link to a title shows that title's own poster.

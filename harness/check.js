@@ -4,18 +4,20 @@
      "strict"   the command to use at go-live and on pull requests, if it differs
      "confirm"  true: a difference is not a mistake but something the owner says yes or no to at go-live
      "accept"   the command that saves today's result as known good (run by finish)
+   A project that describes its layers ("structure") also gets the check Structure; see structure.js.
    On GitHub (--github) the strict commands run on production and on pull requests; elsewhere a "confirm" check is only listed. */
 "use strict";
-const L = require('./lib.js'), S = require('./self-check.js');
+const L = require('./lib.js'), S = require('./self-check.js'), P = require('./structure.js');
 
 async function runChecks(c, o) {
-  const wanted = (o.only || []).map(n => n.toLowerCase()), results = [];
-  const unknown = wanted.filter(n => n !== 'harness' && !c.checks.some(k => k.name.toLowerCase() === n));
-  if (unknown.length) throw L.stop('no check called ' + unknown.join(', ') + '. There is: Harness, ' + c.checks.map(k => k.name).join(', '));
+  const wanted = (o.only || []).map(n => n.toLowerCase()), results = [], own = ['Harness', ...(c.structure ? ['Structure'] : [])];
+  const unknown = wanted.filter(n => !own.some(k => k.toLowerCase() === n) && !c.checks.some(k => k.name.toLowerCase() === n));
+  if (unknown.length) throw L.stop('no check called ' + unknown.join(', ') + '. There is: ' + [...own, ...c.checks.map(k => k.name)].join(', '));
   if (!wanted.length || wanted.includes('harness')) {
     const bad = S.problems();
     results.push({ name: 'Harness', ok: !bad.length, output: bad.join('\n') });
   }
+  if (c.structure && !L.configProblems(c).length && (!wanted.length || wanted.includes('structure'))) results.push(Object.assign({ name: 'Structure' }, P.check(L.ROOT, c)));
   const list = c.checks.filter(k => !wanted.length || wanted.includes(k.name.toLowerCase()));
   const end = list.length ? await L.serve(c) : () => {};
   try {
@@ -29,6 +31,7 @@ async function runChecks(c, o) {
 const lastLine = t => (t.trim().split('\n').pop() || '').slice(0, 160);
 function print(results, detail) {
   results.forEach(r => console.log((r.ok ? 'pass   ' : r.confirm ? 'DIFFER ' : 'FAIL   ') + r.name + (r.ok && r.output ? '   ' + lastLine(r.output) : '')));
+  results.flatMap(r => r.notes || []).forEach(n => console.log('       for the reviewer, not a mistake: ' + n));
   results.filter(r => !r.ok).forEach(r => console.log('\n--- ' + r.name + ' ---\n' + r.output.split('\n').slice(-(detail || 60)).join('\n')));
 }
 

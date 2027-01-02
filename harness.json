@@ -16,6 +16,10 @@
   },
   "checks": [
     {
+      "name": "Format",
+      "run": "npx prettier --check ."
+    },
+    {
       "name": "Stamp",
       "run": "node tests/stamp.js"
     },
@@ -44,6 +48,20 @@
       "run": "node tests/browser.js"
     }
   ],
+  "structure": {
+    "layers": [
+      { "name": "rules", "files": ["logic.js"] },
+      { "name": "storage", "files": ["store.js", "sync.js", "catalog.js", "demo.js", "memory.js"] },
+      { "name": "drawing", "files": ["element.js"] },
+      { "name": "components", "files": ["components/*.js"] },
+      { "name": "state", "files": ["state/*.js"] },
+      { "name": "screens", "files": ["screens/*.js"], "separate": true },
+      { "name": "start", "files": ["app.js"] }
+    ],
+    "only": { "fetch(": ["storage"], "localStorage": ["storage"] },
+    "documented": [{ "files": "components/*.js", "in": "design/system/components" }],
+    "outside": ["config.js"]
+  },
   "drill": {
     "files": [
       "logic.js",
@@ -60,7 +78,12 @@
     "sync.js",
     "catalog.js",
     "demo.js",
+    "memory.js",
+    "element.js",
     "app.js",
+    "components",
+    "state",
+    "screens",
     "assets"
   ],
   "limits": {}

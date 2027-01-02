@@ -1,35 +1,98 @@
 <!doctype html>
 <html lang="da">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Den skal ses</title>
-<meta name="description" content="Familiens fælles liste over film og serier, der er værd at se.">
-<!-- The card Messenger shows for a link to the site. The picture needs its full address. -->
-<meta property="og:type" content="website">
-<meta property="og:title" content="Familien Rasmussen anbefaler film">
-<meta property="og:description" content="Familiens fælles liste over film og serier, der er værd at se.">
-<meta property="og:image" content="https://emuen.github.io/den-skal-ses/assets/site-card.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Den skal ses">
-<meta name="robots" content="noindex">
-<meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#f4ead3">
-<meta name="apple-mobile-web-app-title" content="Den skal ses">
-<link rel="icon" href="assets/icon-hat.png" type="image/png">
-<link rel="apple-touch-icon" href="assets/icon-hat.png">
-<link rel="stylesheet" href="style.css?v=f4642175">
-</head>
-<body>
-<div id="app"></div>
-<div id="toast" role="status" aria-live="polite"></div>
-<script src="config.js?v=29b49b6a"></script>
-<script src="logic.js?v=a79db63b"></script>
-<script src="store.js?v=4cb849ff"></script>
-<script src="sync.js?v=fee5b382"></script>
-<script src="catalog.js?v=a4da6420"></script>
-<script src="demo.js?v=3e2f8733"></script>
-<script src="app.js?v=42195f8f"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Den skal ses</title>
+    <meta
+      name="description"
+      content="Familiens fælles liste over film og serier, der er værd at se."
+    />
+    <!-- The card Messenger shows for a link to the site. The picture needs its full address. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Familien Rasmussen anbefaler film" />
+    <meta
+      property="og:description"
+      content="Familiens fælles liste over film og serier, der er værd at se."
+    />
+    <meta property="og:image" content="https://emuen.github.io/den-skal-ses/assets/site-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Den skal ses" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f4ead3" />
+    <meta name="apple-mobile-web-app-title" content="Den skal ses" />
+    <link rel="icon" href="assets/icon-hat.png" type="image/png" />
+    <link rel="apple-touch-icon" href="assets/icon-hat.png" />
+    <link rel="stylesheet" href="style.css?v=3fdfae45" />
+    <!-- modules: written by tests/stamp.js -->
+    <script type="importmap">
+      {
+        "imports": {
+          "./app.js": "./app.js?v=58c263a3",
+          "./catalog.js": "./catalog.js?v=1bc3f963",
+          "./components/answers.js": "./components/answers.js?v=bee2d0d8",
+          "./components/button.js": "./components/button.js?v=24a5018b",
+          "./components/card.js": "./components/card.js?v=f5d7a9f1",
+          "./components/hat.js": "./components/hat.js?v=09d6594c",
+          "./components/message.js": "./components/message.js?v=b2a9e41c",
+          "./components/people.js": "./components/people.js?v=86d9ab13",
+          "./components/poster.js": "./components/poster.js?v=a8782ebf",
+          "./components/sheet.js": "./components/sheet.js?v=4365d376",
+          "./components/strip.js": "./components/strip.js?v=e497eec7",
+          "./components/verdict.js": "./components/verdict.js?v=a07605f8",
+          "./demo.js": "./demo.js?v=7b945062",
+          "./element.js": "./element.js?v=0f0a2151",
+          "./logic.js": "./logic.js?v=1c854a40",
+          "./memory.js": "./memory.js?v=32c2be53",
+          "./screens/add.js": "./screens/add.js?v=a404cd54",
+          "./screens/family.js": "./screens/family.js?v=d9b20aaf",
+          "./screens/list.js": "./screens/list.js?v=bda070d0",
+          "./screens/title.js": "./screens/title.js?v=775bd625",
+          "./screens/welcome.js": "./screens/welcome.js?v=0eba70be",
+          "./state/changes.js": "./state/changes.js?v=eb8eb8ca",
+          "./state/mine.js": "./state/mine.js?v=dd6fb0b2",
+          "./state/session.js": "./state/session.js?v=686da0c6",
+          "./state/share.js": "./state/share.js?v=278b0c3c",
+          "./store.js": "./store.js?v=23475f2c",
+          "./sync.js": "./sync.js?v=97da8910"
+        }
+      }
+    </script>
+    <link rel="modulepreload" href="app.js?v=58c263a3" />
+    <link rel="modulepreload" href="catalog.js?v=1bc3f963" />
+    <link rel="modulepreload" href="components/answers.js?v=bee2d0d8" />
+    <link rel="modulepreload" href="components/button.js?v=24a5018b" />
+    <link rel="modulepreload" href="components/card.js?v=f5d7a9f1" />
+    <link rel="modulepreload" href="components/hat.js?v=09d6594c" />
+    <link rel="modulepreload" href="components/message.js?v=b2a9e41c" />
+    <link rel="modulepreload" href="components/people.js?v=86d9ab13" />
+    <link rel="modulepreload" href="components/poster.js?v=a8782ebf" />
+    <link rel="modulepreload" href="components/sheet.js?v=4365d376" />
+    <link rel="modulepreload" href="components/strip.js?v=e497eec7" />
+    <link rel="modulepreload" href="components/verdict.js?v=a07605f8" />
+    <link rel="modulepreload" href="demo.js?v=7b945062" />
+    <link rel="modulepreload" href="element.js?v=0f0a2151" />
+    <link rel="modulepreload" href="logic.js?v=1c854a40" />
+    <link rel="modulepreload" href="memory.js?v=32c2be53" />
+    <link rel="modulepreload" href="screens/add.js?v=a404cd54" />
+    <link rel="modulepreload" href="screens/family.js?v=d9b20aaf" />
+    <link rel="modulepreload" href="screens/list.js?v=bda070d0" />
+    <link rel="modulepreload" href="screens/title.js?v=775bd625" />
+    <link rel="modulepreload" href="screens/welcome.js?v=0eba70be" />
+    <link rel="modulepreload" href="state/changes.js?v=eb8eb8ca" />
+    <link rel="modulepreload" href="state/mine.js?v=dd6fb0b2" />
+    <link rel="modulepreload" href="state/session.js?v=686da0c6" />
+    <link rel="modulepreload" href="state/share.js?v=278b0c3c" />
+    <link rel="modulepreload" href="store.js?v=23475f2c" />
+    <link rel="modulepreload" href="sync.js?v=97da8910" />
+    <!-- /modules -->
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="config.js?v=7828ece4"></script>
+    <script type="module" src="app.js?v=58c263a3"></script>
+  </body>
 </html>

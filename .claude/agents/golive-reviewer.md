@@ -30,7 +30,7 @@ Branch names are in `harness.json` (production is normally `main`).
 Judge it as an experienced engineer would for a small personal project: no rewrites or frameworks for their own sake.
 - **Readable:** can the next agent understand it quickly? Dense lines, unclear names, unexplained numbers, functions doing unrelated things.
 - **Simple and sturdy:** is there a less fragile way? Special cases piled on special cases, the same idea built twice.
-- **Fit:** is it where it belongs, and does it follow the patterns already in use?
+- **Fit:** is it where it belongs, and does it follow the patterns already in use? If `harness.json` has `structure`, read `harness/guide/structure.md` and look at what takes judgement there; `node harness/run.js check structure` lists files worth a look.
 - **Light:** work repeated that could be done once, lists that grow without end.
 - **Tested:** does new logic have tests for the normal case, the boundaries and missing data, and every fixed bug one that would have caught it?
 

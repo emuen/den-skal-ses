@@ -10,4 +10,4 @@ Everything that opens on top is the same sheet: search, the family and the page 
 
 **About a title**, from the top: picture; kind, year, length and genres; the whole description; the Danish services that have it, with JustWatch named as the source; who made it and up to five actors. What is missing is left out. Never a trailer: they give too much away. Scores from strangers are never shown: the family's verdict is the one that counts.
 
-Short messages at the bottom are ink with paper text, and carry **Fortryd** when something can be undone. The note at the top of the list tells whoever recommended a title who wants to see it, once, and goes away with **OK**.
+The note at the top of the list tells whoever recommended a title who wants to see it, once, and goes away with **OK**.

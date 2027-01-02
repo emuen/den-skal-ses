@@ -8,6 +8,7 @@ This file is read in every session, so it holds only what every session needs. *
 |---|---|
 | change anything | `harness/guide/everyday.md` |
 | change what it does | the spec for that area, `openspec/specs/<area>/spec.md` |
+| add or move code | `harness/guide/structure.md` |
 | change how it looks | `harness/guide/design.md`, then the design system in `design/system/` |
 | go live, undo a go-live, make a hotfix | `harness/guide/going-live.md` |
 | do maintenance, change or update the harness | `harness/guide/maintenance.md` |
@@ -29,16 +30,23 @@ Only what is special here; the general rules are in `harness/guide/everyday.md`.
 - **`firestore.rules` is not published by itself.** After a change it goes into both Firebase projects (Firestore Database → Rules): `den-skal-ses-beta` when it is on beta, `den-skal-ses` at go-live. By the owner, or in his Chrome when he asks.
 - **The relay is not published by itself either.** `relay/worker.js` runs as the Cloudflare Worker `den-skal-ses` in the owner's account. After a change it has to be put in there (Workers & Pages → den-skal-ses → Edit code → Deploy), by him or in his Chrome when he asks.
 - **Beta has a database of its own,** the Firebase project `den-skal-ses-beta`, with a made-up family. Only the real site's exact address uses the family's list (`config.js`). Try things on beta or in the demo, never in the real family.
-- **After changing a `.js` or `.css` file, run `node tests/stamp.js --write`,** so phones never mix old and new files. The Stamp check fails otherwise.
-- **Text from outside is always text,** never markup: use `h()` in `app.js`.
+- **After changing a `.js` or `.css` file, run `node tests/stamp.js --write`,** so phones never mix old and new files. It also writes the list of files in `index.html`. The Stamp check fails otherwise, and Format does when the code isn't written out: `npx prettier --write .`
+- **Text from outside is always text,** never markup: use `h()` in `element.js`.
 - The rules check needs Google's emulator. It is skipped in sessions that can't download it and always runs on GitHub: look there before calling a rules change ready.
+
+The app, lowest first. Each layer may only use what stands above it in this list, never below; the Structure check keeps it so.
 
 | File | What it is |
 |---|---|
-| `logic.js` | votes, order, names, links; no screen, no network |
+| `logic.js` | the rules: votes, order, names, links; no screen, no network |
 | `store.js` | saving and loading |
 | `sync.js` | keeps the screen in step with what is stored |
 | `catalog.js` | search and facts about a title, through the relay |
-| `relay/worker.js` | asks TMDB with the key, only for a real family; the page Messenger makes a card of |
-| `app.js`, `style.css` | what the family sees |
-| `config.js` | which Firebase project and relay; no project means demo only |
+| `memory.js`, `demo.js` | what this phone remembers; the made-up family |
+| `element.js` | `h()`, which draws everything |
+| `components/` | what screens are built from, named as in the design system. They get what to show and what a tap does |
+| `state/` | `session.js`: what is open and who holds the phone. `changes.js`: changing the list. `mine.js`: only this phone. `share.js`: links |
+| `screens/` | one file each: the list, more about a title, "Anbefal noget", the family, and what you meet before the list |
+| `app.js` | the start: opens the family and decides which screen is shown |
+
+Beside it: `style.css` (how it looks), `config.js` (which Firebase project and relay; no project means demo only) and `relay/worker.js` (asks TMDB with the key, only for a real family; makes the page behind the card in Messenger).

@@ -5,7 +5,7 @@ const ROOT = process.env.HARNESS_ROOT || path.join(__dirname, '..');
 const NOTE = 'openspec/changes/next-release/proposal.md', MAINT = 'openspec/maintenance';
 const DEFAULTS = {
   branches: { production: 'main', work: 'beta', experiment: 'lab' },
-  links: {}, install: {}, checks: [], drill: null, serve: null, publish: null, reviewIgnores: [],
+  links: {}, install: {}, checks: [], drill: null, serve: null, publish: null, structure: null, reviewIgnores: [],
   limits: { guideWords: 1200, reviewerWords: 700, drillScore: 80, drillDays: 30, reviewDays: 90, harnessDays: 60, openItems: 10, notNowDays: 31, followUpReviews: 2 }
 };
 
@@ -31,6 +31,7 @@ function configProblems(c) {
   const names = c.checks.map(k => k.name);
   c.checks.forEach(k => { if (!k.name || !k.run) out.push('harness.json: every check needs a "name" and a "run" command'); });
   if (new Set(names).size !== names.length) out.push('harness.json: two checks have the same name');
+  out.push(...require('./structure.js').settingsProblems(c.structure));
   return out;
 }
 
@@ -50,6 +51,7 @@ function loosened(before, after) {
   });
   if (before.drill && !after.drill) out.push('the sabotage drill was removed');
   else if (before.drill) before.drill.files.filter(f => !after.drill.files.includes(f)).forEach(f => out.push('the sabotage drill no longer covers ' + f));
+  out.push(...require('./structure.js').loosened(before.structure, after.structure));
   before.reviewIgnores.length < after.reviewIgnores.length && out.push('more files are left out of the review: ' + after.reviewIgnores.filter(f => !before.reviewIgnores.includes(f)).join(', '));
   return out;
 }

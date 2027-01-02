@@ -1,0 +1,10 @@
+# The harness has its own home (foundation), and .agents and .claude come from other tools.
+harness/
+.agents/
+.claude/
+# Only code: words, settings and the pages that make pictures are left as they are written.
+*.md
+*.json
+design/
+tests/out/
+node_modules/
