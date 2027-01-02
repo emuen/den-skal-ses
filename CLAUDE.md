@@ -7,6 +7,7 @@ This file is read in every session, so it holds only what every session needs. *
 | Before you... | Read |
 |---|---|
 | change anything | `harness/guide/everyday.md` |
+| add a feature, add or change a rule, or touch how answers are saved | `harness/guide/new-behaviour.md`: think it through with the owner and get the spec approved **before** building |
 | change what it does | the spec for that area, `openspec/specs/<area>/spec.md` |
 | add or move code | `harness/guide/structure.md` |
 | change how it looks | `harness/guide/design.md`, then the design system in `design/system/` |
